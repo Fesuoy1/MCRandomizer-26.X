@@ -11,9 +11,6 @@
         "main": [
             "fesuoy.mods.randomsounds.fabric.RandomSoundsFabric"
         ],
-        "client": [
-            "fesuoy.mods.randomsounds.fabric.RandomSoundsFabricClient"
-        ],
         "modmenu": [
             "fesuoy.mods.randomsounds.fabric.ModMenuIntegration"
         ]
@@ -28,13 +25,13 @@
 		}
 	},
     "mixins": [
-        "fesuoy_randomizer.mixins.json"
+        "fesuoy_randomizer.mixins.json",
+        "fesuoy_randomizer.fabric.mixins.json"
     ],
     "depends": {
         "fabricloader": ">=0.19.0",
         "minecraft": "~26.2",
-        "java": ">=25",
-        "fabric-api": "*"
+        "java": ">=25"
     },
     "recommends": {
         "modmenu": "*"
