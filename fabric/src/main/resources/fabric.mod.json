@@ -1,0 +1,28 @@
+{
+    "schemaVersion": 1,
+    "id": "randomsounds",
+    "version": "${version}",
+    "name": "RandomSounds",
+    "description": "Shuffles all game sounds and textures deterministically based on a seed",
+    "authors": ["Fesuoy"],
+    "license": "MIT",
+    "environment": "client",
+    "entrypoints": {
+        "main": [
+            "fesuoy.mods.randomsounds.fabric.RandomSoundsFabric"
+        ],
+        "modmenu": [
+            "fesuoy.mods.randomsounds.fabric.ModMenuIntegration"
+        ]
+    },
+    "mixins": [
+        "randomsounds.mixins.json"
+    ],
+    "depends": {
+        "fabricloader": ">=0.19.0",
+        "minecraft": "~26.2",
+        "java": ">=25",
+        "fabric-api": "*",
+        "modmenu": ">=20.0.0-beta.4"
+    }
+}

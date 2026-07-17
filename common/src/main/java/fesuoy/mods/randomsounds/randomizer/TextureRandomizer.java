@@ -1,0 +1,109 @@
+package fesuoy.mods.randomsounds.randomizer;
+
+import fesuoy.mods.randomsounds.config.ShuffleScope;
+import fesuoy.mods.randomsounds.mixin.TextureManagerAccessor;
+import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.RandomSource;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class TextureRandomizer {
+    private static Map<Identifier, AbstractTexture> textureBackup = null;
+
+    public static void rebuild(TextureManager textureManager, ResourceManager resourceManager) {
+        Map<Identifier, AbstractTexture> byPath = ((TextureManagerAccessor) textureManager).getByPath();
+        if (byPath == null || byPath.isEmpty()) return;
+
+        ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.TEXTURES);
+
+        if (scope == ShuffleScope.OFF) {
+            if (textureBackup != null) {
+                byPath.putAll(textureBackup);
+                textureBackup = null;
+            }
+            return;
+        }
+
+        Map<Identifier, Resource> allTextures = resourceManager.listResources(
+            "textures", id -> id.getPath().endsWith(".png"));
+
+        for (Identifier id : allTextures.keySet()) {
+            if (byPath.containsKey(id)) continue;
+            if (id.getPath().startsWith("textures/atlas/")) continue;
+            try {
+                textureManager.registerAndLoad(id, new SimpleTexture(id));
+            } catch (Exception ignored) {
+            }
+        }
+
+        // Save backup only ONCE — the first time we encounter a non-OFF scope.
+        // Subsequent ON calls (different scope, same seed, etc.) MUST NOT overwrite
+        // this backup, because byPath may already be shuffled from a previous call.
+        // On OFF the backup is restored (via putAll which keeps entries not in backup)
+        // and then cleared.
+        if (textureBackup == null) {
+            textureBackup = new HashMap<>(byPath);
+        }
+
+        Map<String, List<Identifier>> categories = new HashMap<>();
+        for (var entry : byPath.entrySet()) {
+            if (entry.getValue() instanceof TextureAtlas) continue;
+            Identifier id = entry.getKey();
+            categories.computeIfAbsent(groupKey(id, scope), k -> new ArrayList<>()).add(id);
+        }
+
+        Map<Identifier, Identifier> shuffleMapping = new HashMap<>();
+        for (var categoryEntries : categories.entrySet()) {
+            var keys = categoryEntries.getValue();
+            if (keys.size() < 2) continue;
+
+            var shuffledKeys = new ArrayList<>(keys);
+            RandomSource random = SeedManager.getForked(
+                Identifier.fromNamespaceAndPath("randomsounds", "texture_" + categoryEntries.getKey()), RandomizerType.TEXTURES);
+            for (int i = shuffledKeys.size() - 1; i > 0; i--) {
+                int j = random.nextInt(i + 1);
+                var temp = shuffledKeys.get(i);
+                shuffledKeys.set(i, shuffledKeys.get(j));
+                shuffledKeys.set(j, temp);
+            }
+
+            for (int i = 0; i < keys.size(); i++) {
+                shuffleMapping.put(keys.get(i), shuffledKeys.get(i));
+            }
+        }
+
+        Map<Identifier, AbstractTexture> newByPath = new HashMap<>();
+        for (var entry : byPath.entrySet()) {
+            Identifier shuffled = shuffleMapping.get(entry.getKey());
+            Identifier targetKey = shuffled != null ? shuffled : entry.getKey();
+            newByPath.put(targetKey, entry.getValue());
+        }
+
+        byPath.clear();
+        byPath.putAll(newByPath);
+    }
+
+    private static String groupKey(Identifier id, ShuffleScope scope) {
+        return switch (scope) {
+            case PER_NAMESPACE -> id.getNamespace();
+            case PER_CATEGORY -> {
+                String path = id.getPath();
+                if (path.startsWith("textures/")) {
+                    path = path.substring("textures/".length());
+                }
+                yield path.contains("/") ? path.substring(0, path.indexOf('/')) : "other";
+            }
+            default -> "global";
+        };
+    }
+}

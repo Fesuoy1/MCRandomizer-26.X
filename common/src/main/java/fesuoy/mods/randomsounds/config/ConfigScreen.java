@@ -1,0 +1,200 @@
+package fesuoy.mods.randomsounds.config;
+
+import fesuoy.mods.randomsounds.randomizer.SeedManager;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.GridLayout;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.levelgen.RandomSupport;
+
+import java.util.Arrays;
+import java.util.function.Consumer;
+
+public class ConfigScreen extends Screen {
+    private static final int WIDE = 310;
+    private static final int HALF = 150;
+
+    private static final ShuffleScope[] SOUND_VALUES = {ShuffleScope.OFF, ShuffleScope.GLOBAL, ShuffleScope.PER_CATEGORY, ShuffleScope.PER_NAMESPACE};
+    private static final ShuffleScope[] TEXTURE_VALUES = {ShuffleScope.OFF, ShuffleScope.GLOBAL, ShuffleScope.PER_CATEGORY, ShuffleScope.PER_NAMESPACE};
+    private static final ShuffleScope[] BLOCK_MODEL_VALUES = {ShuffleScope.OFF, ShuffleScope.GLOBAL, ShuffleScope.PER_NAMESPACE};
+    private static final ShuffleScope[] ITEM_MODEL_VALUES = {ShuffleScope.OFF, ShuffleScope.GLOBAL, ShuffleScope.PER_NAMESPACE};
+    private static final AtlasScope[] ATLAS_VALUES = {AtlasScope.OFF, AtlasScope.BLOCKS, AtlasScope.ITEMS, AtlasScope.PARTICLES, AtlasScope.ALL};
+
+    private static final String SCOPE_PREFIX = "randomsounds.config.scope.";
+    private static final String ATLAS_PREFIX = "randomsounds.config.atlas_scope.";
+
+    private final Screen parent;
+    private final ModConfig initialConfig;
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private ScrollableLayout bodyScroll;
+    private Button applyButton;
+    private Button doneButton;
+    private Button cancelButton;
+
+    private long soundSeed;
+    private long textureSeed;
+    private long modelSeed;
+    private ShuffleScope soundScope;
+    private AtlasScope atlasScope;
+    private ShuffleScope textureScope;
+    private ShuffleScope blockModelScope;
+    private ShuffleScope itemModelScope;
+
+    public ConfigScreen(Screen parent) {
+        super(Component.translatable("randomsounds.config.title"));
+        this.parent = parent;
+        this.initialConfig = ConfigStore.load();
+        this.soundSeed = initialConfig.soundSeed;
+        this.textureSeed = initialConfig.textureSeed;
+        this.modelSeed = initialConfig.modelSeed;
+        this.soundScope = initialConfig.soundScope;
+        this.atlasScope = initialConfig.atlasScope;
+        this.textureScope = initialConfig.textureScope;
+        this.blockModelScope = initialConfig.blockModelScope;
+        this.itemModelScope = initialConfig.itemModelScope;
+    }
+
+    @Override
+    protected void init() {
+        this.layout.addTitleHeader(this.title, this.font);
+
+        GridLayout body = new GridLayout().columnSpacing(10).rowSpacing(6);
+        body.defaultCellSetting().alignHorizontallyCenter();
+        var grid = body.createRowHelper(2);
+
+        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("randomsounds.config.sounds_header")), this.font), 2);
+
+        grid.addChild(cycle("randomsounds.config.sound_scope", "randomsounds.config.sound_scope.tooltip", SCOPE_PREFIX, SOUND_VALUES, soundScope, v -> soundScope = v), 2);
+
+        var soundSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("randomsounds.config.sound_seed"));
+        soundSeedBox.setValue(String.valueOf(soundSeed));
+        soundSeedBox.setResponder(s -> {
+            try { soundSeed = Long.parseLong(s); } catch (NumberFormatException ignored) {}
+        });
+        grid.addChild(soundSeedBox);
+        grid.addChild(Button.builder(Component.translatable("randomsounds.config.randomize"), b -> {
+            soundSeed = RandomSupport.generateUniqueSeed();
+            soundSeedBox.setValue(String.valueOf(soundSeed));
+        }).size(140, 20).tooltip(Tooltip.create(Component.literal("Generate a new random sound seed"))).build());
+
+        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("randomsounds.config.textures_header")), this.font), 2);
+
+        grid.addChild(cycle("randomsounds.config.atlas_scope", "randomsounds.config.atlas_scope.tooltip", ATLAS_PREFIX, ATLAS_VALUES, atlasScope, v -> atlasScope = v), 2);
+        grid.addChild(cycle("randomsounds.config.texture_scope", "randomsounds.config.texture_scope.tooltip", SCOPE_PREFIX, TEXTURE_VALUES, textureScope, v -> textureScope = v), 2);
+
+        var textureSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("randomsounds.config.texture_seed"));
+        textureSeedBox.setValue(String.valueOf(textureSeed));
+        textureSeedBox.setResponder(s -> {
+            try { textureSeed = Long.parseLong(s); } catch (NumberFormatException ignored) {}
+        });
+        grid.addChild(textureSeedBox);
+        grid.addChild(Button.builder(Component.translatable("randomsounds.config.randomize"), b -> {
+            textureSeed = RandomSupport.generateUniqueSeed();
+            textureSeedBox.setValue(String.valueOf(textureSeed));
+        }).size(140, 20).tooltip(Tooltip.create(Component.literal("Generate a new random texture seed"))).build());
+
+        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("randomsounds.config.models_header")), this.font), 2);
+
+        grid.addChild(cycle("randomsounds.config.block_models_scope", "randomsounds.config.block_models_scope.tooltip", SCOPE_PREFIX, BLOCK_MODEL_VALUES, blockModelScope, v -> blockModelScope = v), 2);
+        grid.addChild(cycle("randomsounds.config.item_models_scope", "randomsounds.config.item_models_scope.tooltip", SCOPE_PREFIX, ITEM_MODEL_VALUES, itemModelScope, v -> itemModelScope = v), 2);
+
+        var modelSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("randomsounds.config.model_seed"));
+        modelSeedBox.setValue(String.valueOf(modelSeed));
+        modelSeedBox.setResponder(s -> {
+            try { modelSeed = Long.parseLong(s); } catch (NumberFormatException ignored) {}
+        });
+        grid.addChild(modelSeedBox);
+        grid.addChild(Button.builder(Component.translatable("randomsounds.config.randomize"), b -> {
+            modelSeed = RandomSupport.generateUniqueSeed();
+            modelSeedBox.setValue(String.valueOf(modelSeed));
+        }).size(140, 20).tooltip(Tooltip.create(Component.literal("Generate a new random model seed"))).build());
+
+        this.bodyScroll = new ScrollableLayout(this.minecraft, body, this.layout.getContentHeight());
+        this.layout.addToContents(this.bodyScroll);
+
+        this.applyButton = Button.builder(Component.translatable("randomsounds.config.apply_reload"), b -> { save(); minecraft.reloadResourcePacks(); })
+            .size(1, 20).tooltip(Tooltip.create(Component.literal("Save changes and apply immediately by reloading resources"))).build();
+        this.doneButton = Button.builder(Component.translatable("randomsounds.config.done"), b -> { save(); minecraft.reloadResourcePacks(); minecraft.gui.setScreen(parent); })
+            .size(1, 20).tooltip(Tooltip.create(Component.literal("Save changes, apply, and close"))).build();
+        this.cancelButton = Button.builder(Component.translatable("randomsounds.config.cancel"), b -> { minecraft.gui.setScreen(parent); })
+            .size(1, 20).tooltip(Tooltip.create(Component.literal("Discard changes and close"))).build();
+        LinearLayout footer = LinearLayout.vertical().spacing(4);
+        footer.defaultCellSetting().alignHorizontallyCenter();
+        footer.addChild(this.applyButton);
+
+        LinearLayout footerRow = LinearLayout.horizontal().spacing(8);
+        footerRow.defaultCellSetting().alignHorizontallyCenter();
+        footerRow.addChild(this.doneButton);
+        footerRow.addChild(this.cancelButton);
+        footer.addChild(footerRow);
+        this.layout.setFooterHeight(48);
+        this.layout.addToFooter(footer);
+
+        this.layout.visitWidgets(this::addRenderableWidget);
+        this.repositionElements();
+    }
+
+    @Override
+    protected void repositionElements() {
+        int footerWidth = Math.max(1, Math.min(480, this.width - 32));
+        int footerHalf = Math.max(1, (footerWidth - 8) / 2);
+        if (this.applyButton != null) {
+            this.applyButton.setWidth(footerWidth);
+            this.doneButton.setWidth(footerHalf);
+            this.cancelButton.setWidth(footerHalf);
+        }
+        if (this.bodyScroll != null) {
+            this.bodyScroll.arrangeElements();
+            this.bodyScroll.setMaxHeight(this.layout.getContentHeight());
+        }
+        this.layout.arrangeElements();
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
+
+    private void save() {
+        ModConfig cfg = new ModConfig();
+        cfg.soundSeed = soundSeed;
+        cfg.textureSeed = textureSeed;
+        cfg.modelSeed = modelSeed;
+        cfg.soundScope = soundScope;
+        cfg.atlasScope = atlasScope;
+        cfg.textureScope = textureScope;
+        cfg.blockModelScope = blockModelScope;
+        cfg.itemModelScope = itemModelScope;
+
+        ConfigStore.save(cfg);
+        SeedManager.init(cfg);
+    }
+
+    private <T extends Enum<T>> Button cycle(String key, String tooltipKey, String valuePrefix, T[] values, T initialValue, Consumer<T> setter) {
+        var ref = new Object() {
+            int index = Math.max(0, Arrays.asList(values).indexOf(initialValue));
+            T value = values[index];
+        };
+        return Button.builder(
+            label(key, valuePrefix, ref.value),
+            b -> {
+                ref.index = (ref.index + 1) % values.length;
+                ref.value = values[ref.index];
+                setter.accept(ref.value);
+                b.setMessage(label(key, valuePrefix, ref.value));
+            }
+        ).size(WIDE, 20).tooltip(Tooltip.create(Component.translatable(tooltipKey))).build();
+    }
+
+    private static Component label(String key, String valuePrefix, Enum<?> value) {
+        return Component.translatable(key)
+            .append(Component.literal(": "))
+            .append(Component.translatable(valuePrefix + value.name().toLowerCase()));
+    }
+}

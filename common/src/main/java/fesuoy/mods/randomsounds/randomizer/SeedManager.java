@@ -1,0 +1,128 @@
+package fesuoy.mods.randomsounds.randomizer;
+
+import fesuoy.mods.randomsounds.config.AtlasScope;
+import fesuoy.mods.randomsounds.config.ModConfig;
+import fesuoy.mods.randomsounds.config.ShuffleScope;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
+import net.minecraft.world.level.levelgen.RandomSupport;
+
+public class SeedManager {
+    private static ModConfig config;
+    private static long effectiveSoundSeed;
+    private static long effectiveTextureSeed;
+    private static long effectiveModelSeed;
+
+    private static long cachedSoundSeed;
+    private static long cachedTextureSeed;
+    private static long cachedModelSeed;
+    private static PositionalRandomFactory soundPositional;
+    private static PositionalRandomFactory texturePositional;
+    private static PositionalRandomFactory modelPositional;
+
+    public static void init(ModConfig cfg) {
+        config = cfg;
+        cfg.normalize();
+        boolean soundOn = cfg.soundScope != ShuffleScope.OFF;
+        boolean textureOn = cfg.textureScope != ShuffleScope.OFF;
+        boolean blockModelOn = cfg.blockModelScope != ShuffleScope.OFF;
+        boolean itemModelOn = cfg.itemModelScope != ShuffleScope.OFF;
+
+        effectiveSoundSeed = cfg.soundSeed == 0 && soundOn
+            ? RandomSupport.generateUniqueSeed()
+            : cfg.soundSeed;
+        effectiveTextureSeed = cfg.textureSeed == 0 && (cfg.atlasScope != AtlasScope.OFF || textureOn)
+            ? RandomSupport.generateUniqueSeed()
+            : cfg.textureSeed;
+        effectiveModelSeed = cfg.modelSeed == 0 && (blockModelOn || itemModelOn)
+            ? RandomSupport.generateUniqueSeed()
+            : cfg.modelSeed;
+
+        soundPositional = null;
+        texturePositional = null;
+        modelPositional = null;
+    }
+
+    public static boolean shouldRandomize(RandomizerType type) {
+        if (config == null) return false;
+        return switch (type) {
+            case SOUNDS -> config.soundScope != ShuffleScope.OFF;
+            case ATLAS -> config.atlasScope != AtlasScope.OFF;
+            case TEXTURES -> config.textureScope != ShuffleScope.OFF;
+            case BLOCK_MODELS -> config.blockModelScope != ShuffleScope.OFF;
+            case ITEM_MODELS -> config.itemModelScope != ShuffleScope.OFF;
+        };
+    }
+
+    public static ShuffleScope getShuffleScope(RandomizerType type) {
+        if (config == null) return ShuffleScope.OFF;
+        return switch (type) {
+            case SOUNDS -> config.soundScope;
+            case TEXTURES -> config.textureScope;
+            case BLOCK_MODELS -> config.blockModelScope;
+            case ITEM_MODELS -> config.itemModelScope;
+            case ATLAS -> ShuffleScope.OFF;
+        };
+    }
+
+    public static boolean isAtlasInScope(Identifier atlasLocation) {
+        if (config == null || config.atlasScope == AtlasScope.OFF) return false;
+        if (config.atlasScope == AtlasScope.ALL) return true;
+        String path = atlasLocation.getPath();
+        return switch (config.atlasScope) {
+            case BLOCKS -> path.equals("textures/atlas/blocks.png");
+            case ITEMS -> path.equals("textures/atlas/items.png");
+            case PARTICLES -> path.equals("textures/atlas/particles.png");
+            default -> false;
+        };
+    }
+
+    public static long getSeed(RandomizerType type) {
+        return switch (type) {
+            case SOUNDS -> effectiveSoundSeed;
+            case ATLAS, TEXTURES -> effectiveTextureSeed;
+            case BLOCK_MODELS, ITEM_MODELS -> effectiveModelSeed;
+        };
+    }
+
+    public static RandomSource getForked(Identifier salt, RandomizerType type) {
+        var positional = getPositional(type);
+        return positional.fromHashOf(salt);
+    }
+
+    private static PositionalRandomFactory getPositional(RandomizerType type) {
+        long seed = getSeed(type);
+        return switch (type) {
+            case SOUNDS -> {
+                if (soundPositional == null || cachedSoundSeed != seed) {
+                    soundPositional = RandomSource.create(seed).forkPositional();
+                    cachedSoundSeed = seed;
+                }
+                yield soundPositional;
+            }
+            case ATLAS, TEXTURES -> {
+                if (texturePositional == null || cachedTextureSeed != seed) {
+                    texturePositional = RandomSource.create(seed).forkPositional();
+                    cachedTextureSeed = seed;
+                }
+                yield texturePositional;
+            }
+            case BLOCK_MODELS, ITEM_MODELS -> {
+                if (modelPositional == null || cachedModelSeed != seed) {
+                    modelPositional = RandomSource.create(seed).forkPositional();
+                    cachedModelSeed = seed;
+                }
+                yield modelPositional;
+            }
+        };
+    }
+
+    public enum RandomizerType {
+        SOUNDS,
+        ATLAS,
+        TEXTURES,
+        BLOCK_MODELS,
+        ITEM_MODELS
+    }
+}

@@ -1,0 +1,22 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "fesuoy.mods.randomsounds.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "client": [
+        "SoundManagerAccessor",
+        "WeighedSoundEventsAccessor",
+        "TextureManagerAccessor",
+        "TextureAtlasAccessor",
+        "BlockStateModelSetAccessor",
+        "ModelManagerAccessor",
+        "SoundManagerApplyMixin",
+        "ModelManagerApplyMixin",
+        "AbstractSoundInstanceMixin",
+        "BlockStateModelSetMixin",
+        "SpriteLoaderLoadAndStitchMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}
