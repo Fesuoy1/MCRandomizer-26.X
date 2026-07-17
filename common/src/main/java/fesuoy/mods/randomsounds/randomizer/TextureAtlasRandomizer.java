@@ -1,5 +1,6 @@
 package fesuoy.mods.randomsounds.randomizer;
 
+import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -24,7 +25,7 @@ public class TextureAtlasRandomizer {
         var shuffledKeys = new ArrayList<>(entries.stream().map(Map.Entry::getKey).toList());
 
         RandomSource random = SeedManager.getForked(
-            Identifier.fromNamespaceAndPath("randomsounds", "atlas_" + atlasLocation.getPath().replace('/', '_')),
+            Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "atlas_" + atlasLocation.getPath().replace('/', '_')),
             RandomizerType.ATLAS);
 
         for (int i = shuffledKeys.size() - 1; i > 0; i--) {

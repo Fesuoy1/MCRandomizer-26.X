@@ -3,6 +3,7 @@ package fesuoy.mods.randomsounds.randomizer;
 import fesuoy.mods.randomsounds.config.ShuffleScope;
 import fesuoy.mods.randomsounds.mixin.SoundManagerAccessor;
 import fesuoy.mods.randomsounds.mixin.WeighedSoundEventsAccessor;
+import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.Weighted;
@@ -52,7 +53,7 @@ public class SoundRandomizer {
 
         if (allSounds.size() < 2) return;
 
-        Identifier salt = Identifier.fromNamespaceAndPath("randomsounds",
+        Identifier salt = Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID,
             "sound_shuffle_" + scope.name().toLowerCase());
         RandomSource random = SeedManager.getForked(salt, RandomizerType.SOUNDS);
 

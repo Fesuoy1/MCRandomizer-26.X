@@ -6,12 +6,12 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="Fesuoy"
 description='''
-Shuffles all game sounds and textures deterministically based on a seed
+Shuffles sounds, textures (atlas & non-atlas), and block/item models
 '''
 clientSideOnly=true
 
 [[mixins]]
-config="randomsounds.mixins.json"
+config="fesuoy_randomizer.mixins.json"
 
 [[dependencies.${mod_id}]]
     modId="neoforge"

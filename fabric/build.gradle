@@ -8,7 +8,7 @@ architectury {
 }
 
 loom {
-    accessWidenerPath = project(":common").file("src/main/resources/randomsounds.accesswidener")
+    accessWidenerPath = project(":common").file("src/main/resources/fesuoy_randomizer.accesswidener")
 }
 
 configurations {

@@ -1,9 +1,9 @@
 {
     "schemaVersion": 1,
-    "id": "randomsounds",
+    "id": "fesuoy_randomizer",
     "version": "${version}",
-    "name": "RandomSounds",
-    "description": "Shuffles all game sounds and textures deterministically based on a seed",
+    "name": "Randomizer",
+    "description": "Shuffles sounds, textures (atlas & non-atlas), and block/item models",
     "authors": ["Fesuoy"],
     "license": "MIT",
     "environment": "client",
@@ -16,7 +16,7 @@
         ]
     },
     "mixins": [
-        "randomsounds.mixins.json"
+        "fesuoy_randomizer.mixins.json"
     ],
     "depends": {
         "fabricloader": ">=0.19.0",

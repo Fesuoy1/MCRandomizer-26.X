@@ -2,6 +2,7 @@ package fesuoy.mods.randomsounds.randomizer;
 
 import fesuoy.mods.randomsounds.config.ShuffleScope;
 import fesuoy.mods.randomsounds.mixin.BlockStateModelSetAccessor;
+import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -53,7 +54,7 @@ public class BlockModelRandomizer {
 
         if (models.size() >= 2) {
             RandomSource random = SeedManager.getForked(
-                Identifier.fromNamespaceAndPath("randomsounds", "block_model_shuffle_" + groupKey), RandomizerType.BLOCK_MODELS);
+                Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "block_model_shuffle_" + groupKey), RandomizerType.BLOCK_MODELS);
             for (int i = models.size() - 1; i > 0; i--) {
                 int j = random.nextInt(i + 1);
                 var temp = models.get(i);

@@ -2,6 +2,7 @@ package fesuoy.mods.randomsounds.randomizer;
 
 import fesuoy.mods.randomsounds.config.ShuffleScope;
 import fesuoy.mods.randomsounds.mixin.ModelManagerAccessor;
+import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemModel;
@@ -43,7 +44,7 @@ public class ItemModelRandomizer {
 
         if (models.size() >= 2) {
             RandomSource random = SeedManager.getForked(
-                Identifier.fromNamespaceAndPath("randomsounds", "item_model_shuffle_" + groupKey), RandomizerType.ITEM_MODELS);
+                Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "item_model_shuffle_" + groupKey), RandomizerType.ITEM_MODELS);
             for (int i = models.size() - 1; i > 0; i--) {
                 int j = random.nextInt(i + 1);
                 var temp = models.get(i);

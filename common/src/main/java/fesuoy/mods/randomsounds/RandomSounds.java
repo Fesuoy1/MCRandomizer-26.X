@@ -7,7 +7,7 @@ import fesuoy.mods.randomsounds.randomizer.SeedManager;
 import org.slf4j.Logger;
 
 public class RandomSounds {
-    public static final String MOD_ID = "randomsounds";
+    public static final String MOD_ID = "fesuoy_randomizer";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static void init() {

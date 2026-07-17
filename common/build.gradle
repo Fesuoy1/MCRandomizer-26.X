@@ -3,7 +3,7 @@ architectury {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/randomsounds.accesswidener")
+    accessWidenerPath = file("src/main/resources/fesuoy_randomizer.accesswidener")
 }
 
 dependencies {

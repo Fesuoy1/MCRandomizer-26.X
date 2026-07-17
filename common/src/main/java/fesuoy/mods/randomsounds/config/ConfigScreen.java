@@ -26,8 +26,8 @@ public class ConfigScreen extends Screen {
     private static final ShuffleScope[] ITEM_MODEL_VALUES = {ShuffleScope.OFF, ShuffleScope.GLOBAL, ShuffleScope.PER_NAMESPACE};
     private static final AtlasScope[] ATLAS_VALUES = {AtlasScope.OFF, AtlasScope.BLOCKS, AtlasScope.ITEMS, AtlasScope.PARTICLES, AtlasScope.ALL};
 
-    private static final String SCOPE_PREFIX = "randomsounds.config.scope.";
-    private static final String ATLAS_PREFIX = "randomsounds.config.atlas_scope.";
+    private static final String SCOPE_PREFIX = "fesuoy_randomizer.config.scope.";
+    private static final String ATLAS_PREFIX = "fesuoy_randomizer.config.atlas_scope.";
 
     private final Screen parent;
     private final ModConfig initialConfig;
@@ -47,7 +47,7 @@ public class ConfigScreen extends Screen {
     private ShuffleScope itemModelScope;
 
     public ConfigScreen(Screen parent) {
-        super(Component.translatable("randomsounds.config.title"));
+        super(Component.translatable("fesuoy_randomizer.config.title"));
         this.parent = parent;
         this.initialConfig = ConfigStore.load();
         this.soundSeed = initialConfig.soundSeed;
@@ -68,49 +68,49 @@ public class ConfigScreen extends Screen {
         body.defaultCellSetting().alignHorizontallyCenter();
         var grid = body.createRowHelper(2);
 
-        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("randomsounds.config.sounds_header")), this.font), 2);
+        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("fesuoy_randomizer.config.sounds_header")), this.font), 2);
 
-        grid.addChild(cycle("randomsounds.config.sound_scope", "randomsounds.config.sound_scope.tooltip", SCOPE_PREFIX, SOUND_VALUES, soundScope, v -> soundScope = v), 2);
+        grid.addChild(cycle("fesuoy_randomizer.config.sound_scope", "fesuoy_randomizer.config.sound_scope.tooltip", SCOPE_PREFIX, SOUND_VALUES, soundScope, v -> soundScope = v), 2);
 
-        var soundSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("randomsounds.config.sound_seed"));
+        var soundSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("fesuoy_randomizer.config.sound_seed"));
         soundSeedBox.setValue(String.valueOf(soundSeed));
         soundSeedBox.setResponder(s -> {
             try { soundSeed = Long.parseLong(s); } catch (NumberFormatException ignored) {}
         });
         grid.addChild(soundSeedBox);
-        grid.addChild(Button.builder(Component.translatable("randomsounds.config.randomize"), b -> {
+        grid.addChild(Button.builder(Component.translatable("fesuoy_randomizer.config.randomize"), b -> {
             soundSeed = RandomSupport.generateUniqueSeed();
             soundSeedBox.setValue(String.valueOf(soundSeed));
         }).size(140, 20).tooltip(Tooltip.create(Component.literal("Generate a new random sound seed"))).build());
 
-        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("randomsounds.config.textures_header")), this.font), 2);
+        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("fesuoy_randomizer.config.textures_header")), this.font), 2);
 
-        grid.addChild(cycle("randomsounds.config.atlas_scope", "randomsounds.config.atlas_scope.tooltip", ATLAS_PREFIX, ATLAS_VALUES, atlasScope, v -> atlasScope = v), 2);
-        grid.addChild(cycle("randomsounds.config.texture_scope", "randomsounds.config.texture_scope.tooltip", SCOPE_PREFIX, TEXTURE_VALUES, textureScope, v -> textureScope = v), 2);
+        grid.addChild(cycle("fesuoy_randomizer.config.atlas_scope", "fesuoy_randomizer.config.atlas_scope.tooltip", ATLAS_PREFIX, ATLAS_VALUES, atlasScope, v -> atlasScope = v), 2);
+        grid.addChild(cycle("fesuoy_randomizer.config.texture_scope", "fesuoy_randomizer.config.texture_scope.tooltip", SCOPE_PREFIX, TEXTURE_VALUES, textureScope, v -> textureScope = v), 2);
 
-        var textureSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("randomsounds.config.texture_seed"));
+        var textureSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("fesuoy_randomizer.config.texture_seed"));
         textureSeedBox.setValue(String.valueOf(textureSeed));
         textureSeedBox.setResponder(s -> {
             try { textureSeed = Long.parseLong(s); } catch (NumberFormatException ignored) {}
         });
         grid.addChild(textureSeedBox);
-        grid.addChild(Button.builder(Component.translatable("randomsounds.config.randomize"), b -> {
+        grid.addChild(Button.builder(Component.translatable("fesuoy_randomizer.config.randomize"), b -> {
             textureSeed = RandomSupport.generateUniqueSeed();
             textureSeedBox.setValue(String.valueOf(textureSeed));
         }).size(140, 20).tooltip(Tooltip.create(Component.literal("Generate a new random texture seed"))).build());
 
-        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("randomsounds.config.models_header")), this.font), 2);
+        grid.addChild(new StringWidget(Component.literal("\u00a7l").append(Component.translatable("fesuoy_randomizer.config.models_header")), this.font), 2);
 
-        grid.addChild(cycle("randomsounds.config.block_models_scope", "randomsounds.config.block_models_scope.tooltip", SCOPE_PREFIX, BLOCK_MODEL_VALUES, blockModelScope, v -> blockModelScope = v), 2);
-        grid.addChild(cycle("randomsounds.config.item_models_scope", "randomsounds.config.item_models_scope.tooltip", SCOPE_PREFIX, ITEM_MODEL_VALUES, itemModelScope, v -> itemModelScope = v), 2);
+        grid.addChild(cycle("fesuoy_randomizer.config.block_models_scope", "fesuoy_randomizer.config.block_models_scope.tooltip", SCOPE_PREFIX, BLOCK_MODEL_VALUES, blockModelScope, v -> blockModelScope = v), 2);
+        grid.addChild(cycle("fesuoy_randomizer.config.item_models_scope", "fesuoy_randomizer.config.item_models_scope.tooltip", SCOPE_PREFIX, ITEM_MODEL_VALUES, itemModelScope, v -> itemModelScope = v), 2);
 
-        var modelSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("randomsounds.config.model_seed"));
+        var modelSeedBox = new EditBox(this.font, HALF, 20, Component.translatable("fesuoy_randomizer.config.model_seed"));
         modelSeedBox.setValue(String.valueOf(modelSeed));
         modelSeedBox.setResponder(s -> {
             try { modelSeed = Long.parseLong(s); } catch (NumberFormatException ignored) {}
         });
         grid.addChild(modelSeedBox);
-        grid.addChild(Button.builder(Component.translatable("randomsounds.config.randomize"), b -> {
+        grid.addChild(Button.builder(Component.translatable("fesuoy_randomizer.config.randomize"), b -> {
             modelSeed = RandomSupport.generateUniqueSeed();
             modelSeedBox.setValue(String.valueOf(modelSeed));
         }).size(140, 20).tooltip(Tooltip.create(Component.literal("Generate a new random model seed"))).build());
@@ -118,11 +118,11 @@ public class ConfigScreen extends Screen {
         this.bodyScroll = new ScrollableLayout(this.minecraft, body, this.layout.getContentHeight());
         this.layout.addToContents(this.bodyScroll);
 
-        this.applyButton = Button.builder(Component.translatable("randomsounds.config.apply_reload"), b -> { save(); minecraft.reloadResourcePacks(); })
+        this.applyButton = Button.builder(Component.translatable("fesuoy_randomizer.config.apply_reload"), b -> { save(); minecraft.reloadResourcePacks(); })
             .size(1, 20).tooltip(Tooltip.create(Component.literal("Save changes and apply immediately by reloading resources"))).build();
-        this.doneButton = Button.builder(Component.translatable("randomsounds.config.done"), b -> { save(); minecraft.reloadResourcePacks(); minecraft.gui.setScreen(parent); })
+        this.doneButton = Button.builder(Component.translatable("fesuoy_randomizer.config.done"), b -> { save(); minecraft.reloadResourcePacks(); minecraft.gui.setScreen(parent); })
             .size(1, 20).tooltip(Tooltip.create(Component.literal("Save changes, apply, and close"))).build();
-        this.cancelButton = Button.builder(Component.translatable("randomsounds.config.cancel"), b -> { minecraft.gui.setScreen(parent); })
+        this.cancelButton = Button.builder(Component.translatable("fesuoy_randomizer.config.cancel"), b -> { minecraft.gui.setScreen(parent); })
             .size(1, 20).tooltip(Tooltip.create(Component.literal("Discard changes and close"))).build();
         LinearLayout footer = LinearLayout.vertical().spacing(4);
         footer.defaultCellSetting().alignHorizontallyCenter();

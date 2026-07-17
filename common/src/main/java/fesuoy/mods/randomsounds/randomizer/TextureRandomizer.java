@@ -2,6 +2,7 @@ package fesuoy.mods.randomsounds.randomizer;
 
 import fesuoy.mods.randomsounds.config.ShuffleScope;
 import fesuoy.mods.randomsounds.mixin.TextureManagerAccessor;
+import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.SimpleTexture;
@@ -69,7 +70,7 @@ public class TextureRandomizer {
 
             var shuffledKeys = new ArrayList<>(keys);
             RandomSource random = SeedManager.getForked(
-                Identifier.fromNamespaceAndPath("randomsounds", "texture_" + categoryEntries.getKey()), RandomizerType.TEXTURES);
+                Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "texture_" + categoryEntries.getKey()), RandomizerType.TEXTURES);
             for (int i = shuffledKeys.size() - 1; i > 0; i--) {
                 int j = random.nextInt(i + 1);
                 var temp = shuffledKeys.get(i);
