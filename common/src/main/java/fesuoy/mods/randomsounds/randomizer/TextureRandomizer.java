@@ -46,7 +46,7 @@ public class TextureRandomizer {
             }
         }
 
-        // Save backup only ONCE — the first time we encounter a non-OFF scope.
+        // Save backup only ONCE - the first time we encounter a non-OFF scope.
         // Subsequent ON calls (different scope, same seed, etc.) MUST NOT overwrite
         // this backup, because byPath may already be shuffled from a previous call.
         // On OFF the backup is restored (via putAll which keeps entries not in backup)
