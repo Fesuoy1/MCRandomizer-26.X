@@ -3,7 +3,7 @@
     "id": "fesuoy_randomizer",
     "version": "${version}",
     "name": "Randomizer",
-    "description": "Shuffles sounds, textures (atlas & non-atlas), and block/item models",
+    "description": "Shuffles sounds, textures and block/item models",
     "authors": ["Fesuoy"],
     "license": "MIT",
     "environment": "client",
@@ -11,10 +11,22 @@
         "main": [
             "fesuoy.mods.randomsounds.fabric.RandomSoundsFabric"
         ],
+        "client": [
+            "fesuoy.mods.randomsounds.fabric.RandomSoundsFabricClient"
+        ],
         "modmenu": [
             "fesuoy.mods.randomsounds.fabric.ModMenuIntegration"
         ]
     },
+    "custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.modrinth": "https://modrinth.com/mod/fesuoy-randomizer",
+				"modmenu.github_releases": "https://github.com/Fesuoy1/MCRandomizer-26.2/releases"
+			},
+			"update_checker": true
+		}
+	},
     "mixins": [
         "fesuoy_randomizer.mixins.json"
     ],
@@ -22,7 +34,9 @@
         "fabricloader": ">=0.19.0",
         "minecraft": "~26.2",
         "java": ">=25",
-        "fabric-api": "*",
-        "modmenu": ">=20.0.0-beta.4"
+        "fabric-api": "*"
+    },
+    "recommends": {
+        "modmenu": "*"
     }
 }

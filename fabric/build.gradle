@@ -22,7 +22,21 @@ configurations {
 dependencies {
     implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
-    implementation "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+    
+    // Mod Menu (optional - for config screen)
+    compileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+
+    // if (gradle.startParameter.taskNames.any { it.endsWith("runClient") }) {
+    //     implementation "net.fabricmc.fabric-api:fabric-api:0.155.0+26.2"
+    //     implementation "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+    //     implementation "maven.modrinth:AANobbMI:2Yom1N68" // Sodium 0.9.1
+    //     implementation "maven.modrinth:NNAgCjsB:iiF6U3Ne" // Entity Culling 1.10.5
+    //     implementation "maven.modrinth:uXXizFIs:d5ddUdiB" // FerriteCore 9.0.0
+    //     implementation "maven.modrinth:gvQqBUqZ:vy3clWg7" // Lithium 0.25.1
+    //     implementation "maven.modrinth:5ZwdcRci:4r0uMdy5" // ImmediatelyFast 1.16.1
+    //     implementation "maven.modrinth:g96Z4WVZ:JmPs4Wie" // BadOptimizations 2.4.1
+    //     implementation "maven.modrinth:VSNURh3q:sBKVreDD" // Concurrent Chunk Management Engine 0.4.2-alpha.0.12
+    // }
 
     common(project(":common")) { transitive false }
     shadowCommon(project(path: ":common", configuration: "transformProductionFabric")) { transitive false }
@@ -30,6 +44,20 @@ dependencies {
 
 repositories {
     maven { url = uri("https://maven.terraformersmc.com/releases/") }
+
+    // if (gradle.startParameter.taskNames.any { it.endsWith("runClient") }) {
+    //     exclusiveContent {
+    //         forRepository {
+    //             maven {
+    //                 name = "Modrinth"
+    //                 url = "https://api.modrinth.com/maven"
+    //             }
+    //         }
+    //         filter {
+    //             includeGroup "maven.modrinth"
+    //         }
+    //     }
+    // }
 }
 
 processResources {

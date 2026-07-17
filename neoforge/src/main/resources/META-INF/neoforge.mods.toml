@@ -6,7 +6,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="Fesuoy"
 description='''
-Shuffles sounds, textures (atlas & non-atlas), and block/item models
+Shuffles sounds, textures and block/item models
 '''
 clientSideOnly=true
 
