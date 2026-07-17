@@ -25,12 +25,11 @@ For atlas textures there are extra options to pick which atlases get shuffled: *
 
 You can also set a seed for a deterministic shuffle, or leave it at `0` to generate a hidden, random seed every time.
 
-The configuration screen can be opened in-game with `/randomizerconfig`.
+The configuration screen can be opened in-game with `/randomizerconfig` or via Mod Menu.
 
 ## Dependencies
 
 ### Fabric
-- [Fabric API](https://modrinth.com/mod/fabric-api)
 - [Mod Menu](https://modrinth.com/mod/modmenu) (optional)
 
 ### NeoForge
