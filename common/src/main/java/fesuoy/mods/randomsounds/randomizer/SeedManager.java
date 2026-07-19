@@ -13,13 +13,16 @@ public class SeedManager {
     private static long effectiveSoundSeed;
     private static long effectiveTextureSeed;
     private static long effectiveModelSeed;
+    private static long effectiveTranslationSeed;
 
     private static long cachedSoundSeed;
     private static long cachedTextureSeed;
     private static long cachedModelSeed;
+    private static long cachedTranslationSeed;
     private static PositionalRandomFactory soundPositional;
     private static PositionalRandomFactory texturePositional;
     private static PositionalRandomFactory modelPositional;
+    private static PositionalRandomFactory translationPositional;
 
     public static void init(ModConfig cfg) {
         config = cfg;
@@ -28,6 +31,7 @@ public class SeedManager {
         boolean textureOn = cfg.textureScope != ShuffleScope.OFF;
         boolean blockModelOn = cfg.blockModelScope != ShuffleScope.OFF;
         boolean itemModelOn = cfg.itemModelScope != ShuffleScope.OFF;
+        boolean translationOn = cfg.translationScope != ShuffleScope.OFF;
 
         effectiveSoundSeed = cfg.soundSeed == 0 && soundOn
             ? RandomSupport.generateUniqueSeed()
@@ -38,10 +42,14 @@ public class SeedManager {
         effectiveModelSeed = cfg.modelSeed == 0 && (blockModelOn || itemModelOn)
             ? RandomSupport.generateUniqueSeed()
             : cfg.modelSeed;
+        effectiveTranslationSeed = cfg.translationSeed == 0 && translationOn
+            ? RandomSupport.generateUniqueSeed()
+            : cfg.translationSeed;
 
         soundPositional = null;
         texturePositional = null;
         modelPositional = null;
+        translationPositional = null;
     }
 
     public static boolean shouldRandomize(RandomizerType type) {
@@ -52,6 +60,7 @@ public class SeedManager {
             case TEXTURES -> config.textureScope != ShuffleScope.OFF;
             case BLOCK_MODELS -> config.blockModelScope != ShuffleScope.OFF;
             case ITEM_MODELS -> config.itemModelScope != ShuffleScope.OFF;
+            case TRANSLATIONS -> config.translationScope != ShuffleScope.OFF;
         };
     }
 
@@ -63,6 +72,7 @@ public class SeedManager {
             case BLOCK_MODELS -> config.blockModelScope;
             case ITEM_MODELS -> config.itemModelScope;
             case ATLAS -> ShuffleScope.OFF;
+            case TRANSLATIONS -> config.translationScope;
         };
     }
 
@@ -83,6 +93,7 @@ public class SeedManager {
             case SOUNDS -> effectiveSoundSeed;
             case ATLAS, TEXTURES -> effectiveTextureSeed;
             case BLOCK_MODELS, ITEM_MODELS -> effectiveModelSeed;
+            case TRANSLATIONS -> effectiveTranslationSeed;
         };
     }
 
@@ -115,6 +126,13 @@ public class SeedManager {
                 }
                 yield modelPositional;
             }
+            case TRANSLATIONS -> {
+                if (translationPositional == null || cachedTranslationSeed != seed) {
+                    translationPositional = RandomSource.create(seed).forkPositional();
+                    cachedTranslationSeed = seed;
+                }
+                yield translationPositional;
+            }
         };
     }
 
@@ -123,6 +141,7 @@ public class SeedManager {
         ATLAS,
         TEXTURES,
         BLOCK_MODELS,
-        ITEM_MODELS
+        ITEM_MODELS,
+        TRANSLATIONS
     }
 }
