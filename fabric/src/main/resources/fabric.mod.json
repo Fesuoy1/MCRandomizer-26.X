@@ -3,7 +3,7 @@
     "id": "fesuoy_randomizer",
     "version": "${version}",
     "name": "Randomizer",
-    "description": "Shuffles sounds, textures and block/item models",
+    "description": "Shuffles sounds, texts, textures and block/item models",
     "authors": ["Fesuoy"],
     "license": "MIT",
     "environment": "client",

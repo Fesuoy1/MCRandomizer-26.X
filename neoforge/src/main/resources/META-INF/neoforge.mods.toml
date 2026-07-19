@@ -6,7 +6,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="Fesuoy"
 description='''
-Shuffles sounds, textures and block/item models
+Shuffles sounds, texts, textures and block/item models
 '''
 clientSideOnly=true
 
