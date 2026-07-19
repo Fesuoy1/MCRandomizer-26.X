@@ -20,22 +20,26 @@ public final class TranslationRandomizer {
     private TranslationRandomizer() {
     }
 
+    public static void clear() {
+        shuffledTranslations = Map.of();
+    }
+
     public static void reload() {
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.TRANSLATIONS);
         if (scope == ShuffleScope.OFF) {
-            shuffledTranslations = Map.of();
+            clear();
             return;
         }
 
         Language language = Language.getInstance();
         if (!(language instanceof ClientLanguage clientLanguage)) {
-            shuffledTranslations = Map.of();
+            clear();
             return;
         }
 
         Map<String, String> storage = ((ClientLanguageAccessor) clientLanguage).getStorage();
         if (storage == null || storage.size() < 2) {
-            shuffledTranslations = Map.of();
+            clear();
             return;
         }
 
@@ -54,16 +58,20 @@ public final class TranslationRandomizer {
     }
 
     public static String getShuffled(String key, String original) {
-        if (shuffledTranslations.isEmpty()) return original;
         if (key.startsWith(RandomSounds.MOD_ID + ".")) return original;
-        return shuffledTranslations.getOrDefault(key, original);
+        Map<String, String> translations = shuffledTranslations;
+        if (translations.isEmpty() && SeedManager.shouldRandomize(RandomizerType.TRANSLATIONS)) {
+            reload();
+            translations = shuffledTranslations;
+        }
+        return translations.getOrDefault(key, original);
     }
 
     private static void shuffleGroup(String groupKey, List<Map.Entry<String, String>> entries, Map<String, String> result) {
         var values = new ArrayList<String>(entries.stream().map(Map.Entry::getValue).toList());
         if (values.size() >= 2) {
             RandomSource random = SeedManager.getForked(
-                Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "translation_" + groupKey),
+                Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "translation_" + groupKey.toLowerCase()),
                 RandomizerType.TRANSLATIONS);
             for (int i = values.size() - 1; i > 0; i--) {
                 int j = random.nextInt(i + 1);
@@ -81,8 +89,11 @@ public final class TranslationRandomizer {
     private static String groupKey(String key, ShuffleScope scope, String value) {
         String scopePart;
         if (scope == ShuffleScope.PER_NAMESPACE) {
-            int dot = key.indexOf('.');
-            scopePart = dot >= 0 ? key.substring(0, dot) : key;
+            int categoryEnd = key.indexOf('.');
+            int namespaceEnd = categoryEnd < 0 ? -1 : key.indexOf('.', categoryEnd + 1);
+            scopePart = namespaceEnd >= 0
+                ? key.substring(categoryEnd + 1, namespaceEnd)
+                : categoryEnd >= 0 ? key.substring(0, categoryEnd) : key;
         } else {
             scopePart = "global";
         }

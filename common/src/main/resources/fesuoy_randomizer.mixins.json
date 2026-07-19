@@ -17,6 +17,7 @@
         "BlockStateModelSetMixin",
         "SpriteLoaderLoadAndStitchMixin",
         "ClientLanguageGetOrDefaultMixin",
+        "LanguageGetOrDefaultMixin",
         "LanguageManagerReloadMixin"
     ],
     "injectors": {

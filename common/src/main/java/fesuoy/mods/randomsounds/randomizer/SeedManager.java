@@ -27,6 +27,7 @@ public class SeedManager {
     public static void init(ModConfig cfg) {
         config = cfg;
         cfg.normalize();
+        TranslationRandomizer.clear();
         boolean soundOn = cfg.soundScope != ShuffleScope.OFF;
         boolean textureOn = cfg.textureScope != ShuffleScope.OFF;
         boolean blockModelOn = cfg.blockModelScope != ShuffleScope.OFF;

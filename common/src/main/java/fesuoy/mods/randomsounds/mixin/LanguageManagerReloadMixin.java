@@ -10,6 +10,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LanguageManager.class)
 public class LanguageManagerReloadMixin {
+    @Inject(method = "onResourceManagerReload", at = @At("HEAD"))
+    private void clearRandomizedTranslations(ResourceManager resourceManager, CallbackInfo ci) {
+        TranslationRandomizer.clear();
+    }
+
     @Inject(method = "onResourceManagerReload", at = @At("TAIL"))
     private void randomizeTranslations(ResourceManager resourceManager, CallbackInfo ci) {
         TranslationRandomizer.reload();
