@@ -4,6 +4,8 @@
     "fesuoy_randomizer.config.textures_header": "Textures",
     "fesuoy_randomizer.config.models_header": "Models",
     "fesuoy_randomizer.config.translations_header": "Texts",
+    "fesuoy_randomizer.config.sound_shuffle_across_types": "Mix Short & Long Sounds",
+    "fesuoy_randomizer.config.sound_shuffle_across_types.tooltip": "Allow sounds of different types to be shuffled together",
     "fesuoy_randomizer.config.sound_scope": "Sound Shuffling",
     "fesuoy_randomizer.config.sound_scope.tooltip": "Scope of sound shuffling: Off, all sounds mixed (Global), per sound category, or per mod (namespace)",
     "fesuoy_randomizer.config.atlas_scope": "Atlas Sprite Shuffling",

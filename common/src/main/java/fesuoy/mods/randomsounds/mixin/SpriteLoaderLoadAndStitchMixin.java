@@ -20,6 +20,7 @@ public class SpriteLoaderLoadAndStitchMixin {
     private CompletableFuture<SpriteLoader.Preparations> onLoadAndStitch(CompletableFuture<SpriteLoader.Preparations> original) {
         return original.thenCompose(preparations ->
             preparations.readyForUpload().thenApply(unused -> {
+                TextureAtlasRandomizer.saveOriginal(preparations.regions(), this.location);
                 TextureAtlasRandomizer.shuffleRegions(preparations.regions(), this.location);
                 return preparations;
             })

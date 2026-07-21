@@ -47,15 +47,39 @@ public class TextureRandomizer {
             }
         }
 
-        // Save backup only ONCE - the first time we encounter a non-OFF scope.
-        // Subsequent ON calls (different scope, same seed, etc.) MUST NOT overwrite
-        // this backup, because byPath may already be shuffled from a previous call.
-        // On OFF the backup is restored (via putAll which keeps entries not in backup)
-        // and then cleared.
-        if (textureBackup == null) {
-            textureBackup = new HashMap<>(byPath);
+        textureBackup = new HashMap<>(byPath);
+
+        shuffleByPath(byPath, scope);
+    }
+
+    public static void resetBackup() {
+        textureBackup = null;
+    }
+
+    public static void rehash(TextureManager textureManager) {
+        Map<Identifier, AbstractTexture> byPath = ((TextureManagerAccessor) textureManager).getByPath();
+        if (byPath == null || byPath.isEmpty()) return;
+
+        ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.TEXTURES);
+
+        if (scope == ShuffleScope.OFF) {
+            if (textureBackup != null) {
+                byPath.putAll(textureBackup);
+                textureBackup = null;
+            }
+            return;
         }
 
+        if (textureBackup != null) {
+            byPath.putAll(textureBackup);
+        }
+
+        textureBackup = new HashMap<>(byPath);
+
+        shuffleByPath(byPath, scope);
+    }
+
+    private static void shuffleByPath(Map<Identifier, AbstractTexture> byPath, ShuffleScope scope) {
         Map<String, List<Identifier>> categories = new HashMap<>();
         for (var entry : byPath.entrySet()) {
             if (entry.getValue() instanceof TextureAtlas) continue;

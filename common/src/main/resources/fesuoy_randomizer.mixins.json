@@ -9,16 +9,15 @@
         "TextureManagerAccessor",
         "TextureAtlasAccessor",
         "BlockStateModelSetAccessor",
+        "BlockStateModelSetMixin",
         "ModelManagerAccessor",
-        "ClientLanguageAccessor",
         "SoundManagerApplyMixin",
         "ModelManagerApplyMixin",
         "AbstractSoundInstanceMixin",
-        "BlockStateModelSetMixin",
         "SpriteLoaderLoadAndStitchMixin",
-        "ClientLanguageGetOrDefaultMixin",
-        "LanguageGetOrDefaultMixin",
-        "LanguageManagerReloadMixin"
+        "LanguageManagerReloadMixin",
+        "TextureManagerReloadMixin",
+        "AtlasManagerAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

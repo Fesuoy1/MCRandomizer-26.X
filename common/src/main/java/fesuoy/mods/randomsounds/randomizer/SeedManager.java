@@ -27,17 +27,17 @@ public class SeedManager {
     public static void init(ModConfig cfg) {
         config = cfg;
         cfg.normalize();
-        TranslationRandomizer.clear();
         boolean soundOn = cfg.soundScope != ShuffleScope.OFF;
         boolean textureOn = cfg.textureScope != ShuffleScope.OFF;
         boolean blockModelOn = cfg.blockModelScope != ShuffleScope.OFF;
         boolean itemModelOn = cfg.itemModelScope != ShuffleScope.OFF;
         boolean translationOn = cfg.translationScope != ShuffleScope.OFF;
+        boolean atlasOn = cfg.atlasScope != AtlasScope.OFF;
 
         effectiveSoundSeed = cfg.soundSeed == 0 && soundOn
             ? RandomSupport.generateUniqueSeed()
             : cfg.soundSeed;
-        effectiveTextureSeed = cfg.textureSeed == 0 && (cfg.atlasScope != AtlasScope.OFF || textureOn)
+        effectiveTextureSeed = cfg.textureSeed == 0 && (atlasOn || textureOn)
             ? RandomSupport.generateUniqueSeed()
             : cfg.textureSeed;
         effectiveModelSeed = cfg.modelSeed == 0 && (blockModelOn || itemModelOn)
@@ -87,6 +87,16 @@ public class SeedManager {
             case PARTICLES -> path.equals("textures/atlas/particles.png");
             default -> false;
         };
+    }
+
+    public static boolean isAtlasShuffleSameSizeOnly() {
+        if (config == null) return true;
+        return config.atlasShuffleSameSizeOnly;
+    }
+
+    public static boolean isSoundShuffleAcrossTypes() {
+        if (config == null) return true;
+        return config.soundShuffleAcrossTypes;
     }
 
     public static long getSeed(RandomizerType type) {
