@@ -32,7 +32,7 @@ public class ConfigScreen extends Screen {
     private static final String ATLAS_PREFIX = "fesuoy_randomizer.config.atlas_scope.";
 
     private final Screen parent;
-    private final ModConfig initialConfig;
+    private ModConfig initialConfig;
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
     private ScrollableLayout bodyScroll;
     private Button applyButton;
@@ -139,12 +139,25 @@ public class ConfigScreen extends Screen {
         this.bodyScroll = new ScrollableLayout(this.minecraft, body, this.layout.getContentHeight());
         this.layout.addToContents(this.bodyScroll);
 
-        this.applyButton = Button.builder(text("fesuoy_randomizer.config.apply_reload"), b -> { save(); minecraft.reloadResourcePacks(); })
+        this.applyButton = Button.builder(text("fesuoy_randomizer.config.apply_reload"), b -> {
+                save();
+                minecraft.reloadResourcePacks();
+                updateInitialConfig();
+            })
             .size(1, 20).tooltip(Tooltip.create(Component.literal("Save changes and apply immediately by reloading resources"))).build();
-        this.doneButton = Button.builder(text("fesuoy_randomizer.config.done"), b -> { save(); minecraft.reloadResourcePacks(); minecraft.gui.setScreen(parent); })
+
+        this.doneButton = Button.builder(text("fesuoy_randomizer.config.done"), b -> {
+                if (isDirty()) {
+                    save();
+                    minecraft.reloadResourcePacks();
+                }
+                minecraft.gui.setScreen(parent);
+            })
             .size(1, 20).tooltip(Tooltip.create(Component.literal("Save changes, apply, and close"))).build();
+
         this.cancelButton = Button.builder(text("fesuoy_randomizer.config.cancel"), b -> { minecraft.gui.setScreen(parent); })
             .size(1, 20).tooltip(Tooltip.create(Component.literal("Discard changes and close"))).build();
+
         LinearLayout footer = LinearLayout.vertical().spacing(4);
         footer.defaultCellSetting().alignHorizontallyCenter();
         footer.addChild(this.applyButton);
@@ -197,6 +210,32 @@ public class ConfigScreen extends Screen {
 
         ConfigStore.save(cfg);
         SeedManager.init(cfg);
+    }
+
+    private boolean isDirty() {
+        return soundSeed != initialConfig.soundSeed
+            || textureSeed != initialConfig.textureSeed
+            || modelSeed != initialConfig.modelSeed
+            || translationSeed != initialConfig.translationSeed
+            || soundScope != initialConfig.soundScope
+            || atlasScope != initialConfig.atlasScope
+            || textureScope != initialConfig.textureScope
+            || blockModelScope != initialConfig.blockModelScope
+            || itemModelScope != initialConfig.itemModelScope
+            || translationScope != initialConfig.translationScope;
+    }
+
+    private void updateInitialConfig() {
+        initialConfig.soundSeed = soundSeed;
+        initialConfig.textureSeed = textureSeed;
+        initialConfig.modelSeed = modelSeed;
+        initialConfig.translationSeed = translationSeed;
+        initialConfig.soundScope = soundScope;
+        initialConfig.atlasScope = atlasScope;
+        initialConfig.textureScope = textureScope;
+        initialConfig.blockModelScope = blockModelScope;
+        initialConfig.itemModelScope = itemModelScope;
+        initialConfig.translationScope = translationScope;
     }
 
     private <T extends Enum<T>> Button cycle(String key, String tooltipKey, String valuePrefix, T[] values, T initialValue, Consumer<T> setter) {
