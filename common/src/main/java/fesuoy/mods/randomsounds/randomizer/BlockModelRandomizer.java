@@ -1,7 +1,7 @@
 package fesuoy.mods.randomsounds.randomizer;
 
 import fesuoy.mods.randomsounds.config.ShuffleScope;
-import fesuoy.mods.randomsounds.randomizer.BlockModelShuffleState;
+import fesuoy.mods.randomsounds.mixin.BlockStateModelSetAccessor;
 import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.Minecraft;
@@ -12,7 +12,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -22,18 +21,9 @@ import java.util.Map;
 public class BlockModelRandomizer {
     private static IdentityHashMap<BlockState, BlockStateModel> originalBackup = null;
 
-    @SuppressWarnings("unchecked")
     private static Map<BlockState, BlockStateModel> getModelByStateMap() {
-        try {
-            BlockStateModelSet currentSet = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
-            // TODO: use accessors instead of reflections
-            Field f = BlockStateModelSet.class.getDeclaredField("modelByState");
-            f.setAccessible(true);
-            return (Map<BlockState, BlockStateModel>) f.get(currentSet);
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to access modelByState", e);
-            return null;
-        }
+        BlockStateModelSet currentSet = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+        return ((BlockStateModelSetAccessor) currentSet).getModelByState();
     }
 
     public static void shuffle() {

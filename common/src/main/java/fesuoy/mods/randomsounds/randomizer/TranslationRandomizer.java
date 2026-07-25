@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class TranslationRandomizer {
     private static Map<String, String> originalStorage = null;
@@ -61,7 +63,9 @@ public final class TranslationRandomizer {
             return;
         }
 
-        originalStorage = new HashMap<>(storage);
+        if (originalStorage == null) {
+            originalStorage = new HashMap<>(storage);
+        }
         injectShuffledLanguage(storage, scope, clientLanguage);
     }
 
@@ -132,21 +136,113 @@ public final class TranslationRandomizer {
     }
 
     private static void shuffleGroup(String groupKey, List<Map.Entry<String, String>> entries, Map<String, String> result) {
-        var values = new ArrayList<String>(entries.stream().map(Map.Entry::getValue).toList());
-        if (values.size() >= 2) {
-            RandomSource random = SeedManager.getForked(
-                Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "translation_" + groupKey.toLowerCase()),
-                RandomizerType.TRANSLATIONS);
-            for (int i = values.size() - 1; i > 0; i--) {
-                int j = random.nextInt(i + 1);
-                String value = values.get(i);
-                values.set(i, values.get(j));
-                values.set(j, value);
+        if (entries.size() < 2) {
+            for (var entry : entries) {
+                result.put(entry.getKey(), entry.getValue());
+            }
+            return;
+        }
+
+        // Parse each translation into format specifiers and text segments
+        // Then shuffle text segments while preserving format structure
+        List<TranslationSegments> allSegments = new ArrayList<>();
+        for (var entry : entries) {
+            allSegments.add(parseTranslation(entry.getValue()));
+        }
+
+        // Shuffle text segments between translations with same format structure
+        shuffleTextSegments(allSegments);
+
+        // Rebuild translations
+        for (int i = 0; i < entries.size(); i++) {
+            result.put(entries.get(i).getKey(), rebuildTranslation(allSegments.get(i)));
+        }
+    }
+
+    private static record TranslationSegments(List<String> formatSpecifiers, List<String> textSegments) {}
+
+    private static TranslationSegments parseTranslation(String value) {
+        List<String> formatSpecifiers = new ArrayList<>();
+        List<String> textSegments = new ArrayList<>();
+
+        Matcher m = FORMAT_SPECIFIER.matcher(value);
+        int lastEnd = 0;
+        while (m.find()) {
+            // Text before this format specifier
+            textSegments.add(value.substring(lastEnd, m.start()));
+            // The format specifier itself
+            formatSpecifiers.add(value.substring(m.start(), m.end()));
+            lastEnd = m.end();
+        }
+        // Remaining text after last format specifier
+        textSegments.add(value.substring(lastEnd));
+
+        return new TranslationSegments(formatSpecifiers, textSegments);
+    }
+
+    private static void shuffleTextSegments(List<TranslationSegments> allSegments) {
+        // Group by format specifier structure (number and types of format specifiers)
+        Map<String, List<Integer>> groupsByFormat = new LinkedHashMap<>();
+        for (int i = 0; i < allSegments.size(); i++) {
+            String key = allSegments.get(i).formatSpecifiers.toString();
+            groupsByFormat.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
+        }
+
+        RandomSource random = SeedManager.getForked(
+            Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "translation_shuffle"),
+            RandomizerType.TRANSLATIONS);
+
+        // For each group with same format structure, shuffle text segments
+        for (var group : groupsByFormat.values()) {
+            if (group.size() < 2) continue;
+
+            // Collect all text segments for each position
+            int numSegments = allSegments.get(group.get(0)).textSegments.size();
+            List<List<String>> segmentPools = new ArrayList<>(numSegments);
+            for (int s = 0; s < numSegments; s++) {
+                segmentPools.add(new ArrayList<>());
+            }
+
+            for (int idx : group) {
+                var segs = allSegments.get(idx).textSegments;
+                for (int s = 0; s < numSegments && s < segs.size(); s++) {
+                    segmentPools.get(s).add(segs.get(s));
+                }
+            }
+
+            // Shuffle each segment position pool
+            for (List<String> pool : segmentPools) {
+                if (pool.size() >= 2) {
+                    for (int i = pool.size() - 1; i > 0; i--) {
+                        int j = random.nextInt(i + 1);
+                        String tmp = pool.get(i);
+                        pool.set(i, pool.get(j));
+                        pool.set(j, tmp);
+                    }
+                }
+            }
+
+            // Assign shuffled segments back
+            for (int gi = 0; gi < group.size(); gi++) {
+                int idx = group.get(gi);
+                var newSegments = new ArrayList<String>(numSegments);
+                for (int s = 0; s < numSegments; s++) {
+                    newSegments.add(segmentPools.get(s).get(gi % segmentPools.get(s).size()));
+                }
+                allSegments.set(idx, new TranslationSegments(allSegments.get(idx).formatSpecifiers, newSegments));
             }
         }
-        for (int i = 0; i < entries.size(); i++) {
-            result.put(entries.get(i).getKey(), values.get(i));
+    }
+
+    private static String rebuildTranslation(TranslationSegments segments) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < segments.textSegments.size(); i++) {
+            sb.append(segments.textSegments.get(i));
+            if (i < segments.formatSpecifiers.size()) {
+                sb.append(segments.formatSpecifiers.get(i));
+            }
         }
+        return sb.toString();
     }
 
     private static String groupKey(String key, ShuffleScope scope, String value) {
@@ -165,20 +261,18 @@ public final class TranslationRandomizer {
         } else {
             scopePart = "global";
         }
-        return scopePart + "_" + formatArgCount(value);
+        return scopePart + "_" + formatSignature(value);
     }
 
-    static int formatArgCount(String value) {
-        int count = 0;
-        for (int i = 0; i < value.length(); i++) {
-            if (value.charAt(i) == '%') {
-                if (i + 1 < value.length() && value.charAt(i + 1) == '%') {
-                    i++;
-                } else {
-                    count++;
-                }
-            }
+    private static final Pattern FORMAT_SPECIFIER = Pattern.compile("%(?:\\d+\\$)?[\\-#+ 0,(]*\\d*(?:\\.\\d*)?[bBhHsScCdDeEfFgGaAxtT%]");
+
+    static String formatSignature(String value) {
+        StringBuilder sb = new StringBuilder();
+        Matcher m = FORMAT_SPECIFIER.matcher(value);
+        while (m.find()) {
+            char c = value.charAt(m.end() - 1);
+            if (c != '%') sb.append(c);
         }
-        return count;
+        return sb.toString();
     }
 }

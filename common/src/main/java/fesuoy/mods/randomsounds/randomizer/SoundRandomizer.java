@@ -20,7 +20,6 @@ import java.util.Map;
 public class SoundRandomizer {
     private static Map<Identifier, List<Weighted<Sound>>> originalSounds = null;
 
-    @SuppressWarnings("unchecked")
     public static void shuffle(SoundManager soundManager) {
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.SOUNDS);
         if (scope == ShuffleScope.OFF) return;
@@ -44,7 +43,6 @@ public class SoundRandomizer {
         originalSounds = null;
     }
 
-    @SuppressWarnings("unchecked")
     public static void rehash(SoundManager soundManager) {
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.SOUNDS);
         Map<Identifier, ?> registry = ((SoundManagerAccessor) soundManager).getRegistry();
@@ -69,7 +67,6 @@ public class SoundRandomizer {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private static void saveBackup(Map<Identifier, ?> registry) {
         Map<Identifier, List<Weighted<Sound>>> backup = new HashMap<>();
         for (var entry : registry.entrySet()) {
@@ -82,7 +79,6 @@ public class SoundRandomizer {
         originalSounds = backup;
     }
 
-    @SuppressWarnings("unchecked")
     private static void restoreBackup(Map<Identifier, ?> registry) {
         if (originalSounds == null) return;
         for (var entry : registry.entrySet()) {
@@ -97,7 +93,6 @@ public class SoundRandomizer {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private static void shuffleGroup(List<Map.Entry<Identifier, ?>> entries, ShuffleScope scope) {
         if (SeedManager.isSoundShuffleAcrossTypes()) {
             shuffleMixed(entries, scope);

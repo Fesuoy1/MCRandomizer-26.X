@@ -59,4 +59,7 @@ public interface TextureAtlasAccessor {
 
     @Accessor("missingSprite")
     void setMissingSprite(TextureAtlasSprite missingSprite);
+
+    @Accessor("mipLevelCount")
+    int getMipLevelCount();
 }

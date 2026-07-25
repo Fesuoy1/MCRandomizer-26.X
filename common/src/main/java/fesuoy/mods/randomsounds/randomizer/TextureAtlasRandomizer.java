@@ -7,19 +7,28 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import fesuoy.mods.randomsounds.RandomSounds;
+import fesuoy.mods.randomsounds.mixin.AbstractTextureAccessor;
+import fesuoy.mods.randomsounds.mixin.GameRendererAccessor;
+import fesuoy.mods.randomsounds.mixin.GuiRendererAccessor;
+import fesuoy.mods.randomsounds.mixin.SpriteContentsAccessor;
 import fesuoy.mods.randomsounds.mixin.TextureAtlasAccessor;
+import fesuoy.mods.randomsounds.mixin.TextureAtlasSpriteAccessor;
 import fesuoy.mods.randomsounds.mixin.TextureManagerAccessor;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.gui.render.GuiItemAtlas;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
-import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
-import java.lang.reflect.Field;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import net.minecraft.util.Mth;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import org.lwjgl.system.MemoryUtil;
+
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -29,23 +38,8 @@ import java.util.Map;
 public class TextureAtlasRandomizer {
     private static Map<Identifier, Map<Identifier, TextureAtlasSprite>> originalRegions = new LinkedHashMap<>();
     private static Map<Identifier, NativeImage[]> originalPixelData = new HashMap<>();
-    private static Field byMipLevelField;
-    private static Field textureField;
-    private static Field paddingField;
 
-    static {
-        try {
-            // TODO: use accessors instead of reflections
-            byMipLevelField = SpriteContents.class.getDeclaredField("byMipLevel");
-            byMipLevelField.setAccessible(true);
-            textureField = AbstractTexture.class.getDeclaredField("texture");
-            textureField.setAccessible(true);
-            paddingField = TextureAtlasSprite.class.getDeclaredField("padding");
-            paddingField.setAccessible(true);
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to access texture reflection fields", e);
-        }
-    }
+    private static final String SALT_PREFIX = "atlas_";
 
     public static void saveOriginal(Map<Identifier, TextureAtlasSprite> regions, Identifier atlasLocation) {
         originalRegions.put(atlasLocation, new LinkedHashMap<>(regions));
@@ -53,9 +47,30 @@ public class TextureAtlasRandomizer {
             if (sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) continue;
             NativeImage[] mipData = getByMipLevel(sprite);
             if (mipData != null) {
-                originalPixelData.put(sprite.contents().name(), mipData.clone());
+                originalPixelData.put(sprite.contents().name(), deepCloneMipData(mipData));
             }
         }
+    }
+
+    @SuppressWarnings("resource")
+	private static NativeImage[] deepCloneMipData(NativeImage[] source) {
+        NativeImage[] result = new NativeImage[source.length];
+        for (int i = 0; i < source.length; i++) {
+            NativeImage src = source[i];
+            if (src == null) {
+                result[i] = null;
+                continue;
+            }
+            NativeImage copy = new NativeImage(src.format(), src.getWidth(), src.getHeight(), false);
+            ByteBuffer srcBuf = src.getPixelBytes();
+            ByteBuffer dstBuf = copy.getPixelBytes();
+            int size = Math.min(srcBuf.remaining(), dstBuf.remaining());
+            byte[] buf = new byte[size];
+            srcBuf.get(0, buf, 0, size);
+            dstBuf.put(0, buf, 0, size);
+            result[i] = copy;
+        }
+        return result;
     }
 
     public static void shuffleRegions(Map<Identifier, TextureAtlasSprite> regions, Identifier atlasLocation) {
@@ -70,63 +85,44 @@ public class TextureAtlasRandomizer {
 
         int n = entries.size();
         var sprites = new ArrayList<TextureAtlasSprite>(n);
-        var widths = new int[n];
-        var heights = new int[n];
-        for (int i = 0; i < n; i++) {
-            TextureAtlasSprite sprite = entries.get(i).getValue();
-            sprites.add(sprite);
-            widths[i] = sprite.contents().width();
-            heights[i] = sprite.contents().height();
+        for (var entry : entries) {
+            sprites.add(entry.getValue());
         }
 
+        int maxMip = 0;
         NativeImage[][] current = new NativeImage[n][];
         for (int i = 0; i < n; i++) {
             current[i] = getByMipLevel(sprites.get(i));
-            if (current[i] == null) return;
-        }
-
-        var groups = new LinkedHashMap<String, List<Integer>>();
-        for (int i = 0; i < n; i++) {
-            groups.computeIfAbsent(widths[i] + "x" + heights[i], k -> new ArrayList<>()).add(i);
+            if (current[i] != null && current[i].length > maxMip) {
+                maxMip = current[i].length;
+            }
         }
 
         RandomSource random = SeedManager.getForked(
-            Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "atlas_" + atlasLocation.getPath().replace('/', '_')),
+            Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, SALT_PREFIX + atlasLocation.getPath().replace('/', '_')),
             RandomizerType.ATLAS);
 
-        for (var group : groups.entrySet()) {
-            var indices = group.getValue();
-            if (indices.size() < 2) continue;
-            int[] perm = new int[indices.size()];
-            for (int i = 0; i < perm.length; i++) perm[i] = i;
-            for (int i = perm.length - 1; i > 0; i--) {
-                int j = random.nextInt(i + 1);
-                int t = perm[i]; perm[i] = perm[j]; perm[j] = t;
-            }
-            var temp = new NativeImage[indices.size()][];
-            for (int i = 0; i < indices.size(); i++) {
-                temp[i] = current[indices.get(i)];
-            }
-            for (int i = 0; i < indices.size(); i++) {
-                current[indices.get(i)] = temp[perm[i]];
-            }
-        }
+        var level0Groups = groupSpritesByDimensions(current, 0, sprites);
+        var groupPermutations = generateGroupPermutations(level0Groups, random);
 
-        for (int i = 0; i < n; i++) {
-            setByMipLevel(sprites.get(i), current[i]);
+        for (int level = 0; level < maxMip; level++) {
+            applyGroupPermutations(current, level, sprites, level0Groups, groupPermutations);
         }
     }
 
-    public static void rehash() {
-        if (byMipLevelField == null || textureField == null) return;
+    @SuppressWarnings("deprecation")
+	public static void rehash() {
         if (originalRegions.isEmpty()) return;
 
         var mc = Minecraft.getInstance();
         var byPath = ((TextureManagerAccessor) mc.getTextureManager()).getByPath();
+        boolean itemsAtlasModified = false;
 
         for (var entry : byPath.entrySet()) {
             if (!(entry.getValue() instanceof TextureAtlas atlas)) continue;
-            Identifier atlasLocation = entry.getKey();
+
+            Identifier atlasLocation = ((TextureAtlasAccessor) atlas).getLocation();
+            if (atlasLocation == null) continue;
 
             var texturesByName = getTexturesByName(atlas);
             if (texturesByName == null || texturesByName.size() < 2) continue;
@@ -141,107 +137,174 @@ public class TextureAtlasRandomizer {
             } else {
                 forceRestore(atlas, atlasLocation);
             }
+
+            if (atlasLocation.equals(TextureAtlas.LOCATION_ITEMS)) {
+                itemsAtlasModified = true;
+            }
         }
+
+        if (itemsAtlasModified) {
+            invalidateGuiItemAtlas(mc);
+        }
+    }
+
+    private static void invalidateGuiItemAtlas(Minecraft mc) {
+        var gameRenderer = mc.gameRenderer;
+        if (gameRenderer == null) return;
+        var guiRenderer = ((GameRendererAccessor) gameRenderer).getGuiRenderer();
+        if (guiRenderer == null) return;
+        GuiItemAtlas oldAtlas = ((GuiRendererAccessor) guiRenderer).getItemAtlas();
+        if (oldAtlas != null) {
+            try { oldAtlas.close(); } catch (Exception ignored) {}
+        }
+        ((GuiRendererAccessor) guiRenderer).setItemAtlas(null);
+    }
+
+    private static Map<String, List<Integer>> groupSpritesByDimensions(NativeImage[][] current, int level, List<TextureAtlasSprite> sprites) {
+        var dims = new String[sprites.size()];
+        for (int i = 0; i < sprites.size(); i++) {
+            if (current[i] != null && level < current[i].length && current[i][level] != null) {
+                dims[i] = current[i][level].getWidth() + "x" + current[i][level].getHeight();
+            }
+        }
+        Map<String, List<Integer>> groups = new LinkedHashMap<>();
+        for (int i = 0; i < sprites.size(); i++) {
+            if (dims[i] == null) continue;
+            groups.computeIfAbsent(dims[i], k -> new ArrayList<>()).add(i);
+        }
+        return groups;
+    }
+
+    private static Map<String, int[]> generateGroupPermutations(Map<String, List<Integer>> level0Groups, RandomSource random) {
+        Map<String, int[]> result = new LinkedHashMap<>();
+        for (var group : level0Groups.entrySet()) {
+            var indices = group.getValue();
+            if (indices.size() < 2) continue;
+            int m = indices.size();
+
+            int[] perm = new int[m];
+            for (int i = 0; i < m; i++) perm[i] = i;
+            for (int i = m - 1; i > 0; i--) {
+                int j = random.nextInt(i + 1);
+                int t = perm[i]; perm[i] = perm[j]; perm[j] = t;
+            }
+
+            int[] targetToSource = new int[m];
+            for (int t = 0; t < m; t++) {
+                targetToSource[t] = perm[t];
+            }
+
+            result.put(group.getKey(), targetToSource);
+        }
+        return result;
+    }
+
+    private static void applyGroupPermutations(NativeImage[][] current, int level, List<TextureAtlasSprite> sprites, Map<String, List<Integer>> level0Groups, Map<String, int[]> groupPermutations) {
+        var levelImages = new NativeImage[sprites.size()];
+        for (int i = 0; i < sprites.size(); i++) {
+            if (current[i] != null && level < current[i].length) {
+                levelImages[i] = current[i][level];
+            }
+        }
+
+        for (var group : level0Groups.entrySet()) {
+            int[] targetToSource = groupPermutations.get(group.getKey());
+            if (targetToSource == null) continue;
+            var indices = group.getValue();
+            applyPermutation(levelImages, indices, targetToSource);
+        }
+    }
+
+    private static void applyPermutation(NativeImage[] levelImages, List<Integer> indices, int[] targetToSource) {
+        boolean[] visited = new boolean[indices.size()];
+
+        for (int start = 0; start < indices.size(); start++) {
+            if (visited[start] || targetToSource[start] == start) continue;
+
+            int globalStart = indices.get(start);
+            NativeImage startImage = levelImages[globalStart];
+            if (startImage == null) continue;
+
+            byte[] temp = readImageBytes(startImage);
+
+            int prev = start;
+            int curr = targetToSource[start];
+            visited[prev] = true;
+
+            while (curr != start) {
+                int globalCurr = indices.get(curr);
+                NativeImage srcImage = levelImages[globalCurr];
+                if (srcImage != null && startImage.getWidth() == srcImage.getWidth() && startImage.getHeight() == srcImage.getHeight()) {
+                    copyNativeImage(srcImage, levelImages[indices.get(prev)]);
+                }
+                visited[curr] = true;
+                prev = curr;
+                curr = targetToSource[curr];
+            }
+
+            int globalPrev = indices.get(prev);
+            NativeImage finalDest = levelImages[globalPrev];
+            if (finalDest != null && startImage.getWidth() == finalDest.getWidth() && startImage.getHeight() == finalDest.getHeight()) {
+                writeImageBytes(finalDest, temp);
+            }
+        }
+    }
+
+    private static byte[] readImageBytes(NativeImage img) {
+        ByteBuffer buf = img.getPixelBytes();
+        byte[] data = new byte[buf.remaining()];
+        buf.get(0, data, 0, data.length);
+        return data;
+    }
+
+    private static void copyNativeImage(NativeImage from, NativeImage to) {
+        if (from.getWidth() != to.getWidth() || from.getHeight() != to.getHeight()) return;
+        ByteBuffer fromBuf = from.getPixelBytes();
+        ByteBuffer toBuf = to.getPixelBytes();
+        int size = Math.min(fromBuf.remaining(), toBuf.remaining());
+        byte[] temp = new byte[size];
+        fromBuf.get(0, temp, 0, size);
+        toBuf.put(0, temp, 0, size);
+    }
+
+    private static void writeImageBytes(NativeImage img, byte[] data) {
+        ByteBuffer buf = img.getPixelBytes();
+        buf.put(0, data, 0, Math.min(data.length, buf.remaining()));
     }
 
     private static void applyShuffle(TextureAtlas atlas, Identifier atlasLocation, List<TextureAtlasSprite> sprites) {
         for (var sprite : sprites) {
             NativeImage[] original = originalPixelData.get(sprite.contents().name());
             if (original != null) {
-                setByMipLevel(sprite, original);
+                setByMipLevel(sprite, deepCloneMipData(original));
             }
         }
 
-        boolean sameSizeOnly = SeedManager.isAtlasShuffleSameSizeOnly();
-        if (!sameSizeOnly) {
-            int n = sprites.size();
-            NativeImage[][] current = new NativeImage[n][];
-            int[] widths = new int[n];
-            int[] heights = new int[n];
-            for (int i = 0; i < n; i++) {
-                TextureAtlasSprite sprite = sprites.get(i);
-                current[i] = getByMipLevel(sprite);
-                if (current[i] == null) return;
-                widths[i] = sprite.contents().width();
-                heights[i] = sprite.contents().height();
-            }
-
-            Map<String, List<Integer>> groups = new LinkedHashMap<>();
-            for (int i = 0; i < n; i++) {
-                groups.computeIfAbsent(widths[i] + "x" + heights[i], k -> new ArrayList<>()).add(i);
-            }
-
-            RandomSource random = SeedManager.getForked(
-                Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "atlas_rehash_" + atlasLocation.getPath().replace('/', '_')),
-                RandomizerType.ATLAS);
-
-            for (var group : groups.entrySet()) {
-                var indices = group.getValue();
-                if (indices.size() < 2) continue;
-                int[] perm = new int[indices.size()];
-                for (int i = 0; i < perm.length; i++) perm[i] = i;
-                for (int i = perm.length - 1; i > 0; i--) {
-                    int j = random.nextInt(i + 1);
-                    int t = perm[i]; perm[i] = perm[j]; perm[j] = t;
-                }
-                NativeImage[][] temp = new NativeImage[indices.size()][];
-                for (int i = 0; i < indices.size(); i++) {
-                    temp[i] = current[indices.get(i)];
-                }
-                for (int i = 0; i < indices.size(); i++) {
-                    current[indices.get(i)] = temp[perm[i]];
-                }
-            }
-
-            for (int i = 0; i < n; i++) {
-                setByMipLevel(sprites.get(i), current[i]);
-            }
-
+        var shuffleable = sprites;
+        if (shuffleable.size() < 2) {
             recreateAndUploadGpuTexture(atlas);
             return;
         }
 
-        int n = sprites.size();
+        int n = shuffleable.size();
+        int maxMip = 0;
         NativeImage[][] current = new NativeImage[n][];
-        int[] widths = new int[n];
-        int[] heights = new int[n];
         for (int i = 0; i < n; i++) {
-            TextureAtlasSprite sprite = sprites.get(i);
-            current[i] = getByMipLevel(sprite);
-            if (current[i] == null) return;
-            widths[i] = sprite.contents().width();
-            heights[i] = sprite.contents().height();
-        }
-
-        Map<String, List<Integer>> groups = new LinkedHashMap<>();
-        for (int i = 0; i < n; i++) {
-            groups.computeIfAbsent(widths[i] + "x" + heights[i], k -> new ArrayList<>()).add(i);
+            current[i] = getByMipLevel(shuffleable.get(i));
+            if (current[i] != null && current[i].length > maxMip) {
+                maxMip = current[i].length;
+            }
         }
 
         RandomSource random = SeedManager.getForked(
-            Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "atlas_rehash_" + atlasLocation.getPath().replace('/', '_')),
+            Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, SALT_PREFIX + atlasLocation.getPath().replace('/', '_')),
             RandomizerType.ATLAS);
 
-        for (var group : groups.entrySet()) {
-            var indices = group.getValue();
-            if (indices.size() < 2) continue;
-            int[] perm = new int[indices.size()];
-            for (int i = 0; i < perm.length; i++) perm[i] = i;
-            for (int i = perm.length - 1; i > 0; i--) {
-                int j = random.nextInt(i + 1);
-                int t = perm[i]; perm[i] = perm[j]; perm[j] = t;
-            }
-            NativeImage[][] temp = new NativeImage[indices.size()][];
-            for (int i = 0; i < indices.size(); i++) {
-                temp[i] = current[indices.get(i)];
-            }
-            for (int i = 0; i < indices.size(); i++) {
-                current[indices.get(i)] = temp[perm[i]];
-            }
-        }
+        var level0Groups = groupSpritesByDimensions(current, 0, shuffleable);
+        var groupPermutations = generateGroupPermutations(level0Groups, random);
 
-        for (int i = 0; i < n; i++) {
-            setByMipLevel(sprites.get(i), current[i]);
+        for (int level = 0; level < maxMip; level++) {
+            applyGroupPermutations(current, level, shuffleable, level0Groups, groupPermutations);
         }
 
         recreateAndUploadGpuTexture(atlas);
@@ -251,22 +314,16 @@ public class TextureAtlasRandomizer {
         Map<Identifier, TextureAtlasSprite> originalMap = originalRegions.get(atlasLocation);
         if (originalMap == null) return;
 
-        setTexturesByName(atlas, originalMap);
-
         for (var sprite : originalMap.values()) {
             if (sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) continue;
             NativeImage[] original = originalPixelData.get(sprite.contents().name());
             if (original != null) setByMipLevel(sprite, original);
         }
 
-        ((TextureAtlasAccessor) atlas).setSprites(new ArrayList<>(originalMap.values()));
-        ((TextureAtlasAccessor) atlas).setAnimatedTexturesStates(new ArrayList<>());
-        ((TextureAtlasAccessor) atlas).setSpriteUbos(null);
-        ((TextureAtlasAccessor) atlas).setMissingSprite(originalMap.get(MissingTextureAtlasSprite.getLocation()));
-
         recreateAndUploadGpuTexture(atlas);
     }
-        private static void recreateAndUploadGpuTexture(TextureAtlas atlas) {
+
+    private static void recreateAndUploadGpuTexture(TextureAtlas atlas) {
         Identifier atlasLocation = ((TextureAtlasAccessor) atlas).getLocation();
         int maxMip = getMaxMipLevel(atlas);
         int width = ((TextureAtlasAccessor) atlas).getWidth();
@@ -295,13 +352,11 @@ public class TextureAtlasRandomizer {
         GpuTexture oldTexture = getTexture(atlas);
 
         try {
-            // TODO: use accessors instead of reflections
-            textureField.set(atlas, newTexture);
-            var textureViewField = AbstractTexture.class.getDeclaredField("textureView");
-            textureViewField.setAccessible(true);
-            textureViewField.set(atlas, newTextureView);
-
+            ((AbstractTextureAccessor) atlas).setTexture(newTexture);
+            ((AbstractTextureAccessor) atlas).setTextureView(newTextureView);
             ((TextureAtlasAccessor) atlas).setMipViews(newMipViews);
+
+            if (oldTexture != null) oldTexture.close();
         } catch (Exception e) {
             try { newTexture.close(); } catch (Exception ignored) {}
             try { newTextureView.close(); } catch (Exception ignored) {}
@@ -309,17 +364,77 @@ public class TextureAtlasRandomizer {
             return;
         }
 
-        if (oldTexture != null) oldTexture.close();
-        // Don't close oldTextureView/oldMipViews; leak them, GC will clean them up
+        var atlasSprites = ((TextureAtlasAccessor) atlas).getSprites();
+        uploadToGpu(atlas, atlasSprites);
+        reuploadAnimatedSprites(atlas);
+
         try {
-            // TODO: use accessors instead of reflections
-            var uploadInitialContentsMethod = TextureAtlas.class.getDeclaredMethod("uploadInitialContents");
-            uploadInitialContentsMethod.setAccessible(true);
-            uploadInitialContentsMethod.invoke(atlas);
+            var uploadAnimationFramesMethod = TextureAtlas.class.getDeclaredMethod("uploadAnimationFrames");
+            uploadAnimationFramesMethod.setAccessible(true);
+            uploadAnimationFramesMethod.invoke(atlas);
         } catch (Exception e) {
-            var atlasSprites = ((TextureAtlasAccessor) atlas).getSprites();
-            uploadToGpu(atlas, atlasSprites);
+            RandomSounds.LOGGER.error("Failed to invoke uploadAnimationFrames", e);
         }
+    }
+
+    private static void reuploadAnimatedSprites(TextureAtlas atlas) {
+        var atlasAcc = (TextureAtlasAccessor) atlas;
+        var sprites = atlasAcc.getSprites();
+        var animatedSprites = sprites.stream().filter(TextureAtlasSprite::isAnimated).toList();
+        if (animatedSprites.isEmpty()) return;
+
+        var oldStates = atlasAcc.getAnimatedTexturesStates();
+        if (oldStates != null) {
+            for (var state : oldStates) {
+                if (state instanceof AutoCloseable c) {
+                    try { c.close(); } catch (Exception ignored) {}
+                }
+            }
+        }
+        var oldUbos = atlasAcc.getSpriteUbos();
+        if (oldUbos != null) oldUbos.close();
+
+        GpuDevice device = RenderSystem.getDevice();
+        int mipLevelCount = atlasAcc.getMipLevelCount();
+        int maxMipLevel = atlasAcc.getMaxMipLevel();
+        int atlasWidth = atlasAcc.getWidth();
+        int atlasHeight = atlasAcc.getHeight();
+        Identifier location = atlasAcc.getLocation();
+
+        var validAnimated = animatedSprites.stream().filter(s -> {
+            NativeImage[] mipData = getByMipLevel(s);
+            if (mipData == null) return false;
+            for (var img : mipData) {
+                if (img == null) return false;
+            }
+            return true;
+        }).toList();
+
+        if (validAnimated.isEmpty()) return;
+
+        int spriteUboSize = Mth.roundToward(SpriteContents.UBO_SIZE, device.getDeviceInfo().limits().minUniformOffsetAlignment());
+        int uboBlockSize = spriteUboSize * mipLevelCount;
+        ByteBuffer uboBuffer = MemoryUtil.memAlloc(validAnimated.size() * uboBlockSize);
+        int animationIndex = 0;
+
+        for (var sprite : validAnimated) {
+            sprite.uploadSpriteUbo(uboBuffer, animationIndex * uboBlockSize, maxMipLevel, atlasWidth, atlasHeight, spriteUboSize);
+            animationIndex++;
+        }
+
+        GpuBuffer spriteUbos = device.createBuffer(() -> location + " sprite UBOs", 128, uboBuffer);
+        animationIndex = 0;
+        List<SpriteContents.AnimationState> newStates = new ArrayList<>();
+
+        for (var sprite : validAnimated) {
+            var state = sprite.createAnimationState(spriteUbos.slice(animationIndex * uboBlockSize, uboBlockSize), spriteUboSize);
+            animationIndex++;
+            if (state != null) newStates.add(state);
+        }
+
+        atlasAcc.setSpriteUbos(spriteUbos);
+        atlasAcc.setAnimatedTexturesStates(newStates);
+        MemoryUtil.memFree(uboBuffer);
     }
 
     private static void uploadToGpu(TextureAtlas atlas, List<TextureAtlasSprite> sprites) {
@@ -328,6 +443,7 @@ public class TextureAtlasRandomizer {
         int maxMip = getMaxMipLevel(atlas);
 
         for (var sprite : sprites) {
+            if (sprite.isAnimated()) continue;
             NativeImage[] mipData = getByMipLevel(sprite);
             if (mipData == null) continue;
             int levels = Math.min(maxMip + 1, mipData.length);
@@ -352,11 +468,7 @@ public class TextureAtlasRandomizer {
     }
 
     private static int getPadding(TextureAtlasSprite sprite) {
-        try {
-            return (int) paddingField.get(sprite);
-        } catch (Exception e) {
-            return 0;
-        }
+        return ((TextureAtlasSpriteAccessor) sprite).getPadding();
     }
 
     public static void resetBackup() {
@@ -365,37 +477,19 @@ public class TextureAtlasRandomizer {
     }
 
     private static NativeImage[] getByMipLevel(TextureAtlasSprite sprite) {
-        try {
-            return (NativeImage[]) byMipLevelField.get(sprite.contents());
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to get byMipLevel", e);
-            return null;
-        }
+        return ((SpriteContentsAccessor) sprite.contents()).getByMipLevel();
     }
 
     private static void setByMipLevel(TextureAtlasSprite sprite, NativeImage[] data) {
-        try {
-            byMipLevelField.set(sprite.contents(), data);
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to set byMipLevel", e);
-        }
+        ((SpriteContentsAccessor) sprite.contents()).setByMipLevel(data);
     }
 
     private static GpuTexture getTexture(TextureAtlas atlas) {
-        try {
-            return (GpuTexture) textureField.get(atlas);
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to get atlas texture", e);
-            return null;
-        }
+        return ((AbstractTextureAccessor) atlas).getTexture();
     }
 
     private static Map<Identifier, TextureAtlasSprite> getTexturesByName(TextureAtlas atlas) {
         return ((TextureAtlasAccessor) atlas).getTexturesByName();
-    }
-
-    private static void setTexturesByName(TextureAtlas atlas, Map<Identifier, TextureAtlasSprite> map) {
-        ((TextureAtlasAccessor) atlas).setTexturesByName(new HashMap<>(map));
     }
 
     private static int getMaxMipLevel(TextureAtlas atlas) {

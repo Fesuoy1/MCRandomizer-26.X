@@ -17,7 +17,12 @@
         "SpriteLoaderLoadAndStitchMixin",
         "LanguageManagerReloadMixin",
         "TextureManagerReloadMixin",
-        "AtlasManagerAccessor"
+        "AtlasManagerAccessor",
+        "SpriteContentsAccessor",
+        "AbstractTextureAccessor",
+        "TextureAtlasSpriteAccessor",
+        "GameRendererAccessor",
+        "GuiRendererAccessor"
     ],
     "injectors": {
         "defaultRequire": 1
