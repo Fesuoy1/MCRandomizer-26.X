@@ -350,6 +350,8 @@ public class TextureAtlasRandomizer {
         }
 
         GpuTexture oldTexture = getTexture(atlas);
+        GpuTextureView oldTextureView = ((AbstractTextureAccessor) atlas).getTextureView();
+        GpuTextureView[] oldMipViews = ((TextureAtlasAccessor) atlas).getMipViews();
 
         try {
             ((AbstractTextureAccessor) atlas).setTexture(newTexture);
@@ -357,6 +359,10 @@ public class TextureAtlasRandomizer {
             ((TextureAtlasAccessor) atlas).setMipViews(newMipViews);
 
             if (oldTexture != null) oldTexture.close();
+            if (oldTextureView != null) oldTextureView.close();
+            if (oldMipViews != null) {
+                for (GpuTextureView v : oldMipViews) if (v != null) v.close();
+            }
         } catch (Exception e) {
             try { newTexture.close(); } catch (Exception ignored) {}
             try { newTextureView.close(); } catch (Exception ignored) {}
@@ -368,13 +374,7 @@ public class TextureAtlasRandomizer {
         uploadToGpu(atlas, atlasSprites);
         reuploadAnimatedSprites(atlas);
 
-        try {
-            var uploadAnimationFramesMethod = TextureAtlas.class.getDeclaredMethod("uploadAnimationFrames");
-            uploadAnimationFramesMethod.setAccessible(true);
-            uploadAnimationFramesMethod.invoke(atlas);
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to invoke uploadAnimationFrames", e);
-        }
+        ((TextureAtlasAccessor) atlas).invokeUploadAnimationFrames();
     }
 
     private static void reuploadAnimatedSprites(TextureAtlas atlas) {

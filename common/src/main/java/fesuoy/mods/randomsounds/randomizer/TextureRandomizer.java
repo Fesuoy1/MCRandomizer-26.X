@@ -5,6 +5,7 @@ import fesuoy.mods.randomsounds.mixin.TextureManagerAccessor;
 import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.ReloadableTexture;
 import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -82,7 +83,9 @@ public class TextureRandomizer {
     private static void shuffleByPath(Map<Identifier, AbstractTexture> byPath, ShuffleScope scope) {
         Map<String, List<Identifier>> categories = new HashMap<>();
         for (var entry : byPath.entrySet()) {
-            if (entry.getValue() instanceof TextureAtlas) continue;
+            AbstractTexture tex = entry.getValue();
+            if (tex instanceof TextureAtlas) continue;
+            if (!(tex instanceof ReloadableTexture)) continue;
             Identifier id = entry.getKey();
             categories.computeIfAbsent(groupKey(id, scope), k -> new ArrayList<>()).add(id);
         }

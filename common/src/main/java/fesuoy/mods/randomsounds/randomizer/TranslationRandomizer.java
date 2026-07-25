@@ -2,14 +2,13 @@ package fesuoy.mods.randomsounds.randomizer;
 
 import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.config.ShuffleScope;
+import fesuoy.mods.randomsounds.mixin.ClientLanguageAccessor;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.resources.language.ClientLanguage;
 import net.minecraft.locale.Language;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -20,43 +19,17 @@ import java.util.regex.Pattern;
 
 public final class TranslationRandomizer {
     private static Map<String, String> originalStorage = null;
-    private static Field storageField;
-    private static Field rtlField;
-    private static Constructor<ClientLanguage> clientLanguageCtor;
-
-    static {
-        try {
-            // TODO: use accessors instead of reflections
-            storageField = ClientLanguage.class.getDeclaredField("storage");
-            storageField.setAccessible(true);
-            rtlField = ClientLanguage.class.getDeclaredField("defaultRightToLeft");
-            rtlField.setAccessible(true);
-            clientLanguageCtor = ClientLanguage.class.getDeclaredConstructor(Map.class, boolean.class);
-            clientLanguageCtor.setAccessible(true);
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to access ClientLanguage internals", e);
-        }
-    }
 
     private TranslationRandomizer() {
     }
 
-    @SuppressWarnings("unchecked")
     public static void reload() {
-        if (storageField == null) return;
-
         Language language = Language.getInstance();
         if (!(language instanceof ClientLanguage clientLanguage)) return;
 
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.TRANSLATIONS);
 
-        Map<String, String> storage;
-        try {
-            storage = new HashMap<>((Map<String, String>) storageField.get(clientLanguage));
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to read ClientLanguage.storage", e);
-            return;
-        }
+        Map<String, String> storage = new HashMap<>(((ClientLanguageAccessor) clientLanguage).getStorage());
         if (storage.size() < 2) return;
 
         if (scope == ShuffleScope.OFF) {
@@ -69,10 +42,7 @@ public final class TranslationRandomizer {
         injectShuffledLanguage(storage, scope, clientLanguage);
     }
 
-    @SuppressWarnings("unchecked")
     public static void rehash() {
-        if (storageField == null) return;
-
         Language language = Language.getInstance();
         if (!(language instanceof ClientLanguage clientLanguage)) return;
 
@@ -88,12 +58,7 @@ public final class TranslationRandomizer {
 
         Map<String, String> baseStorage = originalStorage;
         if (baseStorage == null) {
-            try {
-                baseStorage = new HashMap<>((Map<String, String>) storageField.get(clientLanguage));
-            } catch (Exception e) {
-                RandomSounds.LOGGER.error("Failed to read ClientLanguage.storage for rehash", e);
-                return;
-            }
+            baseStorage = new HashMap<>(((ClientLanguageAccessor) clientLanguage).getStorage());
             if (baseStorage.size() < 2) return;
             originalStorage = new HashMap<>(baseStorage);
         }
@@ -107,18 +72,9 @@ public final class TranslationRandomizer {
     }
 
     private static void injectLanguage(Map<String, String> data, ClientLanguage current) {
-        boolean rtl;
-        try {
-            rtl = rtlField.getBoolean(current);
-        } catch (Exception e) {
-            rtl = false;
-        }
-        try {
-            ClientLanguage newLanguage = clientLanguageCtor.newInstance(Map.copyOf(data), rtl);
-            Language.inject(newLanguage);
-        } catch (Exception e) {
-            RandomSounds.LOGGER.error("Failed to inject shuffled Language", e);
-        }
+        boolean rtl = ((ClientLanguageAccessor) current).getDefaultRightToLeft();
+        ClientLanguage newLanguage = ClientLanguageAccessor.invokeConstructor(Map.copyOf(data), rtl);
+        Language.inject(newLanguage);
     }
 
     private static Map<String, String> buildShuffled(Map<String, String> source, ShuffleScope scope) {
@@ -143,17 +99,13 @@ public final class TranslationRandomizer {
             return;
         }
 
-        // Parse each translation into format specifiers and text segments
-        // Then shuffle text segments while preserving format structure
         List<TranslationSegments> allSegments = new ArrayList<>();
         for (var entry : entries) {
             allSegments.add(parseTranslation(entry.getValue()));
         }
 
-        // Shuffle text segments between translations with same format structure
         shuffleTextSegments(allSegments);
 
-        // Rebuild translations
         for (int i = 0; i < entries.size(); i++) {
             result.put(entries.get(i).getKey(), rebuildTranslation(allSegments.get(i)));
         }
@@ -168,20 +120,16 @@ public final class TranslationRandomizer {
         Matcher m = FORMAT_SPECIFIER.matcher(value);
         int lastEnd = 0;
         while (m.find()) {
-            // Text before this format specifier
             textSegments.add(value.substring(lastEnd, m.start()));
-            // The format specifier itself
             formatSpecifiers.add(value.substring(m.start(), m.end()));
             lastEnd = m.end();
         }
-        // Remaining text after last format specifier
         textSegments.add(value.substring(lastEnd));
 
         return new TranslationSegments(formatSpecifiers, textSegments);
     }
 
     private static void shuffleTextSegments(List<TranslationSegments> allSegments) {
-        // Group by format specifier structure (number and types of format specifiers)
         Map<String, List<Integer>> groupsByFormat = new LinkedHashMap<>();
         for (int i = 0; i < allSegments.size(); i++) {
             String key = allSegments.get(i).formatSpecifiers.toString();
@@ -192,11 +140,9 @@ public final class TranslationRandomizer {
             Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "translation_shuffle"),
             RandomizerType.TRANSLATIONS);
 
-        // For each group with same format structure, shuffle text segments
         for (var group : groupsByFormat.values()) {
             if (group.size() < 2) continue;
 
-            // Collect all text segments for each position
             int numSegments = allSegments.get(group.get(0)).textSegments.size();
             List<List<String>> segmentPools = new ArrayList<>(numSegments);
             for (int s = 0; s < numSegments; s++) {
@@ -210,7 +156,6 @@ public final class TranslationRandomizer {
                 }
             }
 
-            // Shuffle each segment position pool
             for (List<String> pool : segmentPools) {
                 if (pool.size() >= 2) {
                     for (int i = pool.size() - 1; i > 0; i--) {
@@ -222,7 +167,6 @@ public final class TranslationRandomizer {
                 }
             }
 
-            // Assign shuffled segments back
             for (int gi = 0; gi < group.size(); gi++) {
                 int idx = group.get(gi);
                 var newSegments = new ArrayList<String>(numSegments);

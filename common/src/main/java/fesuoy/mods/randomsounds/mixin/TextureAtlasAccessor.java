@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.List;
 import java.util.Map;
@@ -14,9 +15,6 @@ import java.util.Map;
 public interface TextureAtlasAccessor {
     @Accessor("texturesByName")
     Map<Identifier, TextureAtlasSprite> getTexturesByName();
-
-    @Accessor("texturesByName")
-    void setTexturesByName(Map<Identifier, TextureAtlasSprite> texturesByName);
 
     @Accessor("maxMipLevel")
     int getMaxMipLevel();
@@ -39,9 +37,6 @@ public interface TextureAtlasAccessor {
     @Accessor("sprites")
     List<TextureAtlasSprite> getSprites();
 
-    @Accessor("sprites")
-    void setSprites(List<TextureAtlasSprite> sprites);
-
     @Accessor("animatedTexturesStates")
     List<?> getAnimatedTexturesStates();
 
@@ -54,12 +49,9 @@ public interface TextureAtlasAccessor {
     @Accessor("spriteUbos")
     void setSpriteUbos(com.mojang.blaze3d.buffers.GpuBuffer spriteUbos);
 
-    @Accessor("missingSprite")
-    TextureAtlasSprite getMissingSprite();
-
-    @Accessor("missingSprite")
-    void setMissingSprite(TextureAtlasSprite missingSprite);
-
     @Accessor("mipLevelCount")
     int getMipLevelCount();
+
+    @Invoker("uploadAnimationFrames")
+    void invokeUploadAnimationFrames();
 }
