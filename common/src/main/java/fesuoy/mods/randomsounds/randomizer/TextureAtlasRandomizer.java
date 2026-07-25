@@ -12,7 +12,6 @@ import fesuoy.mods.randomsounds.mixin.GameRendererAccessor;
 import fesuoy.mods.randomsounds.mixin.GuiRendererAccessor;
 import fesuoy.mods.randomsounds.mixin.SpriteContentsAccessor;
 import fesuoy.mods.randomsounds.mixin.TextureAtlasAccessor;
-import fesuoy.mods.randomsounds.mixin.TextureAtlasSpriteAccessor;
 import fesuoy.mods.randomsounds.mixin.TextureManagerAccessor;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import net.minecraft.client.Minecraft;
@@ -317,7 +316,7 @@ public class TextureAtlasRandomizer {
         for (var sprite : originalMap.values()) {
             if (sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) continue;
             NativeImage[] original = originalPixelData.get(sprite.contents().name());
-            if (original != null) setByMipLevel(sprite, original);
+            if (original != null) setByMipLevel(sprite, deepCloneMipData(original));
         }
 
         recreateAndUploadGpuTexture(atlas);
@@ -371,10 +370,9 @@ public class TextureAtlasRandomizer {
         }
 
         var atlasSprites = ((TextureAtlasAccessor) atlas).getSprites();
-        uploadToGpu(atlas, atlasSprites);
         reuploadAnimatedSprites(atlas);
 
-        ((TextureAtlasAccessor) atlas).invokeUploadAnimationFrames();
+        ((TextureAtlasAccessor) atlas).invokeUploadInitialContents();
     }
 
     private static void reuploadAnimatedSprites(TextureAtlas atlas) {
@@ -435,40 +433,6 @@ public class TextureAtlasRandomizer {
         atlasAcc.setSpriteUbos(spriteUbos);
         atlasAcc.setAnimatedTexturesStates(newStates);
         MemoryUtil.memFree(uboBuffer);
-    }
-
-    private static void uploadToGpu(TextureAtlas atlas, List<TextureAtlasSprite> sprites) {
-        GpuTexture atlasTexture = getTexture(atlas);
-        if (atlasTexture == null) return;
-        int maxMip = getMaxMipLevel(atlas);
-
-        for (var sprite : sprites) {
-            if (sprite.isAnimated()) continue;
-            NativeImage[] mipData = getByMipLevel(sprite);
-            if (mipData == null) continue;
-            int levels = Math.min(maxMip + 1, mipData.length);
-            int padding = getPadding(sprite);
-
-            for (int level = 0; level < levels; level++) {
-                NativeImage image = mipData[level];
-                if (image == null) continue;
-                int destX = (sprite.getX() + padding) >> level;
-                int destY = (sprite.getY() + padding) >> level;
-                int imgW = image.getWidth();
-                int imgH = image.getHeight();
-                int atlasW = atlasTexture.getWidth(level);
-                int atlasH = atlasTexture.getHeight(level);
-                if (destX + imgW > atlasW || destY + imgH > atlasH) continue;
-
-                RenderSystem.getDevice()
-                    .createCommandEncoder()
-                    .writeToTexture(atlasTexture, image, level, 0, destX, destY);
-            }
-        }
-    }
-
-    private static int getPadding(TextureAtlasSprite sprite) {
-        return ((TextureAtlasSpriteAccessor) sprite).getPadding();
     }
 
     public static void resetBackup() {

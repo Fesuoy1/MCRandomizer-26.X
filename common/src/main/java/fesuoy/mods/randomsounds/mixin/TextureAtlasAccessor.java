@@ -52,6 +52,6 @@ public interface TextureAtlasAccessor {
     @Accessor("mipLevelCount")
     int getMipLevelCount();
 
-    @Invoker("uploadAnimationFrames")
-    void invokeUploadAnimationFrames();
+    @Invoker("uploadInitialContents")
+    void invokeUploadInitialContents();
 }

@@ -6,17 +6,17 @@ public class ModConfig {
     public long modelSeed;
     public long translationSeed;
     public boolean soundEnabled;
-    public ShuffleScope soundScope = ShuffleScope.GLOBAL;
+    public ShuffleScope soundScope = ShuffleScope.OFF;
     public boolean atlasEnabled;
-    public AtlasScope atlasScope = AtlasScope.ALL;
+    public AtlasScope atlasScope = AtlasScope.OFF;
     public boolean textureEnabled;
-    public ShuffleScope textureScope = ShuffleScope.GLOBAL;
+    public ShuffleScope textureScope = ShuffleScope.OFF;
     public boolean blockModelEnabled;
-    public ShuffleScope blockModelScope = ShuffleScope.GLOBAL;
+    public ShuffleScope blockModelScope = ShuffleScope.OFF;
     public boolean itemModelEnabled;
-    public ShuffleScope itemModelScope = ShuffleScope.GLOBAL;
+    public ShuffleScope itemModelScope = ShuffleScope.OFF;
     public boolean translationEnabled;
-    public ShuffleScope translationScope = ShuffleScope.GLOBAL;
+    public ShuffleScope translationScope = ShuffleScope.OFF;
     public boolean atlasShuffleSameSizeOnly = true;
     public boolean soundShuffleAcrossTypes = true;
 
@@ -44,11 +44,11 @@ public class ModConfig {
     }
 
     public void normalize() {
-        if (soundScope == null) soundScope = ShuffleScope.GLOBAL;
-        if (atlasScope == null) atlasScope = AtlasScope.ALL;
-        if (textureScope == null) textureScope = ShuffleScope.GLOBAL;
-        if (blockModelScope == null) blockModelScope = ShuffleScope.GLOBAL;
-        if (itemModelScope == null) itemModelScope = ShuffleScope.GLOBAL;
-        if (translationScope == null) translationScope = ShuffleScope.GLOBAL;
+        if (soundScope == null) soundScope = ShuffleScope.OFF;
+        if (atlasScope == null) atlasScope = AtlasScope.OFF;
+        if (textureScope == null) textureScope = ShuffleScope.OFF;
+        if (blockModelScope == null) blockModelScope = ShuffleScope.OFF;
+        if (itemModelScope == null) itemModelScope = ShuffleScope.OFF;
+        if (translationScope == null) translationScope = ShuffleScope.OFF;
     }
 }

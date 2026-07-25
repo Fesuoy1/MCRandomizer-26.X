@@ -7,7 +7,7 @@ Ever wish the sounds you hear, the textures you see, and the models in your worl
 ## What Gets Shuffled
 
 - **Sounds** -- Sound events get mixed up so you might hear something unexpected.
-- **Textures** -- Both sprites (items, particles) and regular textures (blocks, etc.) get shuffled.
+- **Textures** -- Atlas sprites (particles, GUI sheets, etc.) and regular textures (blocks, etc.) get shuffled.
 - **Models** -- Block and item models get swapped around for a "fresh" look.
 - **Texts** -- Localized labels and text strings get shuffled around.
 
@@ -15,14 +15,15 @@ Everything is client-side only, so it won't affect servers you join.
 
 ## Configuration
 
-The mod is controlled by a config file at `<game_dir>/config/fesuoy_randomizer.json`. **By default, all shuffle domains are disabled.** Each shuffle domain can be toggled on or off independently, and you can choose how things get grouped:
+The mod is controlled by a config file at `<game_dir>/config/fesuoy_randomizer.json`. **By default, all shuffle domains are disabled.** Each domain has an enable checkbox and a scope selector:
 
-- **OFF** -- leave it alone.
-- **GLOBAL** -- shuffle everything together.
-- **PER_CATEGORY** -- shuffle only within each category.
-- **PER_NAMESPACE** -- shuffle only within each mod's namespace.
+| Scope | Meaning |
+|---|---|
+| **GLOBAL** | shuffle everything together |
+| **PER_CATEGORY** | shuffle only within each category |
+| **PER_NAMESPACE** | shuffle only within each mod's namespace (but this also includes minecraft) |
 
-For atlas textures there are extra options to pick which atlases get shuffled: **BLOCKS**, **ITEMS**, **PARTICLES**, or **ALL**. Text shuffling supports **GLOBAL** and **PER_NAMESPACE**, where the latter groups keys by their first segment such as `block`, `item`, or `gui`.
+For atlas textures there are extra options: pick which atlases get shuffled (**BLOCKS**, **ITEMS**, **PARTICLES**, or **ALL**), and toggle **Same-Size Only** for less broken-looking results. For sounds there is **Mix Short & Long Sounds** -- when off, streaming (e.g. music) and non-streaming (e.g. sound effects) sounds are shuffled separately.
 
 You can also set a seed for a deterministic shuffle, or leave it at `0` to generate a hidden, random seed every time.
 

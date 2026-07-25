@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.IdentityHashMap;
 
 public final class BlockModelShuffleState {
-    private static @Nullable IdentityHashMap<BlockState, BlockStateModel> shuffledModels;
+    private static volatile @Nullable IdentityHashMap<BlockState, BlockStateModel> shuffledModels;
 
     public static void set(IdentityHashMap<BlockState, BlockStateModel> models) {
         shuffledModels = models;

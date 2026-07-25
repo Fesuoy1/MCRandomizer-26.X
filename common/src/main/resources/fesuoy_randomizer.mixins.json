@@ -19,7 +19,6 @@
         "TextureManagerReloadMixin",
         "SpriteContentsAccessor",
         "AbstractTextureAccessor",
-        "TextureAtlasSpriteAccessor",
         "GameRendererAccessor",
         "GuiRendererAccessor"
     ],

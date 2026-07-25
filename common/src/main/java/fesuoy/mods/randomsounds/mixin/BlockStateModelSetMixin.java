@@ -20,7 +20,7 @@ public class BlockStateModelSetMixin {
     @Inject(method = "get", at = @At("HEAD"), cancellable = true)
     private void onGet(BlockState state, CallbackInfoReturnable<BlockStateModel> cir) {
         IdentityHashMap<BlockState, BlockStateModel> shuffled = BlockModelShuffleState.get();
-        if (shuffled != null) {
+        if (shuffled != null && missingModel != null) {
             cir.setReturnValue(shuffled.getOrDefault(state, missingModel));
         }
     }

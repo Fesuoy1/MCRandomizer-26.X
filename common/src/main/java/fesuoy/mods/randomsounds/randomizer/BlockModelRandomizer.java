@@ -19,8 +19,6 @@ import java.util.List;
 import java.util.Map;
 
 public class BlockModelRandomizer {
-    private static IdentityHashMap<BlockState, BlockStateModel> originalBackup = null;
-
     private static Map<BlockState, BlockStateModel> getModelByStateMap() {
         BlockStateModelSet currentSet = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
         return ((BlockStateModelSetAccessor) currentSet).getModelByState();
@@ -31,10 +29,6 @@ public class BlockModelRandomizer {
 
         Map<BlockState, BlockStateModel> modelByState = getModelByStateMap();
         if (modelByState == null || modelByState.size() < 2) return;
-
-        if (originalBackup == null) {
-            originalBackup = new IdentityHashMap<>(modelByState);
-        }
 
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.BLOCK_MODELS);
 
@@ -70,27 +64,11 @@ public class BlockModelRandomizer {
     public static void rehash() {
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.BLOCK_MODELS);
         if (scope == ShuffleScope.OFF) {
-            restore();
+            BlockModelShuffleState.clear();
             return;
         }
-        restore();
-        shuffle();
-    }
-
-    public static void resetBackup() {
-        originalBackup = null;
-    }
-
-    private static void restore() {
         BlockModelShuffleState.clear();
-        if (originalBackup == null) return;
-
-        Map<BlockState, BlockStateModel> modelByState = getModelByStateMap();
-        if (modelByState == null) return;
-
-        modelByState.clear();
-        modelByState.putAll(originalBackup);
-        originalBackup = null;
+        shuffle();
     }
 
     private static String groupKey(BlockState state, ShuffleScope scope) {
