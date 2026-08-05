@@ -22,8 +22,9 @@ The mod is controlled by a config file at `<game_dir>/config/fesuoy_randomizer.j
 | **GLOBAL** | shuffle everything together |
 | **PER_CATEGORY** | shuffle only within each category |
 | **PER_NAMESPACE** | shuffle only within each mod's namespace (but this also includes minecraft) |
+| **EVERYTHING** (Atlas + Texture only) | cross-shuffle atlas sprites and non-atlas textures through one shared pool |
 
-For atlas textures there are extra options: pick which atlases get shuffled (**BLOCKS**, **ITEMS**, **PARTICLES**, or **ALL**), and toggle **Same-Size Only** for less broken-looking results. For sounds there is **Mix Short & Long Sounds** -- when off, streaming (e.g. music) and non-streaming (e.g. sound effects) sounds are shuffled separately.
+For atlas textures there are extra options: pick which atlases get shuffled (**BLOCKS**, **ITEMS**, **PARTICLES**, **ALL**, or **EVERYTHING**), and toggle **Same-Size Only** -- when off, cross-size swaps are allowed (resized to fit), which can produce broken-looking results. For sounds there is **Mix Short & Long Sounds** -- when off, streaming (e.g. music) and non-streaming (e.g. sound effects) sounds are shuffled separately.
 
 You can also set a seed for a deterministic shuffle, or leave it at `0` to generate a hidden, random seed every time.
 

@@ -18,9 +18,11 @@
         "LanguageManagerReloadMixin",
         "TextureManagerReloadMixin",
         "SpriteContentsAccessor",
+        "TextureAtlasSpriteAccessor",
         "AbstractTextureAccessor",
         "GameRendererAccessor",
-        "GuiRendererAccessor"
+        "GuiRendererAccessor",
+        "ModelBakeryConstructorMixin"
     ],
     "injectors": {
         "defaultRequire": 1

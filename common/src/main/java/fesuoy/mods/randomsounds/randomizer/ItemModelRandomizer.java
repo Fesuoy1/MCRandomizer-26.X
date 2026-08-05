@@ -42,17 +42,13 @@ public class ItemModelRandomizer {
         accessor.setBakedItemStackModels(newMap);
     }
 
-    public static void resetBackup() {
-        originalModels = null;
-    }
-
     public static void rehash() {
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.ITEM_MODELS);
 
         var modelManager = Minecraft.getInstance().getModelManager();
         var accessor = (ModelManagerAccessor) modelManager;
 
-        if (scope == ShuffleScope.OFF) {
+        if (!SeedManager.shouldRandomize(RandomizerType.ITEM_MODELS)) {
             if (originalModels != null) {
                 accessor.setBakedItemStackModels(new HashMap<>(originalModels));
                 originalModels = null;

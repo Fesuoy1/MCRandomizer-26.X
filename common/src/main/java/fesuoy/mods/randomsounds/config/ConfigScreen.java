@@ -23,11 +23,11 @@ import java.util.function.Consumer;
 
 public class ConfigScreen extends Screen {
     private static final ShuffleScope[] SOUND_SCOPES = {ShuffleScope.GLOBAL, ShuffleScope.PER_CATEGORY, ShuffleScope.PER_NAMESPACE};
-    private static final ShuffleScope[] TEXTURE_SCOPES = {ShuffleScope.GLOBAL, ShuffleScope.PER_CATEGORY, ShuffleScope.PER_NAMESPACE};
+    private static final ShuffleScope[] TEXTURE_SCOPES = {ShuffleScope.GLOBAL, ShuffleScope.PER_CATEGORY, ShuffleScope.PER_NAMESPACE, ShuffleScope.EVERYTHING};
     private static final ShuffleScope[] BLOCK_MODEL_SCOPES = {ShuffleScope.GLOBAL, ShuffleScope.PER_NAMESPACE};
     private static final ShuffleScope[] ITEM_MODEL_SCOPES = {ShuffleScope.GLOBAL, ShuffleScope.PER_NAMESPACE};
     private static final ShuffleScope[] TRANSLATION_SCOPES = {ShuffleScope.GLOBAL, ShuffleScope.PER_NAMESPACE};
-    private static final AtlasScope[] ATLAS_SCOPES = {AtlasScope.BLOCKS, AtlasScope.ITEMS, AtlasScope.PARTICLES, AtlasScope.ALL};
+    private static final AtlasScope[] ATLAS_SCOPES = {AtlasScope.BLOCKS, AtlasScope.ITEMS, AtlasScope.PARTICLES, AtlasScope.ALL, AtlasScope.EVERYTHING};
 
     private static final String SCOPE_PREFIX = "fesuoy_randomizer.config.scope.";
     private static final String ATLAS_PREFIX = "fesuoy_randomizer.config.atlas_scope.";
@@ -65,18 +65,18 @@ public class ConfigScreen extends Screen {
         this.textureSeed = initialConfig.textureSeed;
         this.modelSeed = initialConfig.modelSeed;
         this.translationSeed = initialConfig.translationSeed;
-        this.soundEnabled = initialConfig.soundScope != ShuffleScope.OFF;
-        this.soundScope = this.soundEnabled ? initialConfig.soundScope : ShuffleScope.GLOBAL;
-        this.atlasEnabled = initialConfig.atlasScope != AtlasScope.OFF;
-        this.atlasScope = this.atlasEnabled ? initialConfig.atlasScope : AtlasScope.ALL;
-        this.textureEnabled = initialConfig.textureScope != ShuffleScope.OFF;
-        this.textureScope = this.textureEnabled ? initialConfig.textureScope : ShuffleScope.GLOBAL;
-        this.blockModelEnabled = initialConfig.blockModelScope != ShuffleScope.OFF;
-        this.blockModelScope = this.blockModelEnabled ? initialConfig.blockModelScope : ShuffleScope.GLOBAL;
-        this.itemModelEnabled = initialConfig.itemModelScope != ShuffleScope.OFF;
-        this.itemModelScope = this.itemModelEnabled ? initialConfig.itemModelScope : ShuffleScope.GLOBAL;
-        this.translationEnabled = initialConfig.translationScope != ShuffleScope.OFF;
-        this.translationScope = this.translationEnabled ? initialConfig.translationScope : ShuffleScope.GLOBAL;
+        this.soundEnabled = initialConfig.soundEnabled;
+        this.soundScope = initialConfig.soundScope == ShuffleScope.OFF ? ShuffleScope.GLOBAL : initialConfig.soundScope;
+        this.atlasEnabled = initialConfig.atlasEnabled;
+        this.atlasScope = initialConfig.atlasScope == AtlasScope.OFF ? AtlasScope.ALL : initialConfig.atlasScope;
+        this.textureEnabled = initialConfig.textureEnabled;
+        this.textureScope = initialConfig.textureScope == ShuffleScope.OFF ? ShuffleScope.GLOBAL : initialConfig.textureScope;
+        this.blockModelEnabled = initialConfig.blockModelEnabled;
+        this.blockModelScope = initialConfig.blockModelScope == ShuffleScope.OFF ? ShuffleScope.GLOBAL : initialConfig.blockModelScope;
+        this.itemModelEnabled = initialConfig.itemModelEnabled;
+        this.itemModelScope = initialConfig.itemModelScope == ShuffleScope.OFF ? ShuffleScope.GLOBAL : initialConfig.itemModelScope;
+        this.translationEnabled = initialConfig.translationEnabled;
+        this.translationScope = initialConfig.translationScope == ShuffleScope.OFF ? ShuffleScope.GLOBAL : initialConfig.translationScope;
         this.atlasShuffleSameSizeOnly = initialConfig.atlasShuffleSameSizeOnly;
         this.soundShuffleAcrossTypes = initialConfig.soundShuffleAcrossTypes;
     }
@@ -258,16 +258,23 @@ public class ConfigScreen extends Screen {
 
     private void save() {
         ModConfig cfg = new ModConfig();
+        cfg.configVersion = 2;
         cfg.soundSeed = soundSeed;
         cfg.textureSeed = textureSeed;
         cfg.modelSeed = modelSeed;
         cfg.translationSeed = translationSeed;
-        cfg.soundScope = soundEnabled ? soundScope : ShuffleScope.OFF;
-        cfg.atlasScope = atlasEnabled ? atlasScope : AtlasScope.OFF;
-        cfg.textureScope = textureEnabled ? textureScope : ShuffleScope.OFF;
-        cfg.blockModelScope = blockModelEnabled ? blockModelScope : ShuffleScope.OFF;
-        cfg.itemModelScope = itemModelEnabled ? itemModelScope : ShuffleScope.OFF;
-        cfg.translationScope = translationEnabled ? translationScope : ShuffleScope.OFF;
+        cfg.soundEnabled = soundEnabled;
+        cfg.soundScope = soundScope;
+        cfg.atlasEnabled = atlasEnabled;
+        cfg.atlasScope = atlasScope;
+        cfg.textureEnabled = textureEnabled;
+        cfg.textureScope = textureScope;
+        cfg.blockModelEnabled = blockModelEnabled;
+        cfg.blockModelScope = blockModelScope;
+        cfg.itemModelEnabled = itemModelEnabled;
+        cfg.itemModelScope = itemModelScope;
+        cfg.translationEnabled = translationEnabled;
+        cfg.translationScope = translationScope;
         cfg.atlasShuffleSameSizeOnly = atlasShuffleSameSizeOnly;
         cfg.soundShuffleAcrossTypes = soundShuffleAcrossTypes;
         ConfigStore.save(cfg);
@@ -276,27 +283,32 @@ public class ConfigScreen extends Screen {
 
     private Set<RandomizerType> computeChangedDomains() {
         Set<RandomizerType> changed = EnumSet.noneOf(RandomizerType.class);
-        if (soundSeed != initialConfig.soundSeed || soundEnabled != (initialConfig.soundScope != ShuffleScope.OFF)
-            || (soundEnabled && soundScope != initialConfig.soundScope) || (soundEnabled && soundSeed == 0)
-            || soundShuffleAcrossTypes != initialConfig.soundShuffleAcrossTypes)
+        if (domainChanged(soundEnabled, soundScope, initialConfig.soundEnabled, initialConfig.soundScope,
+            soundSeed, initialConfig.soundSeed, soundShuffleAcrossTypes != initialConfig.soundShuffleAcrossTypes))
             changed.add(RandomizerType.SOUNDS);
-        if (textureSeed != initialConfig.textureSeed || atlasEnabled != (initialConfig.atlasScope != AtlasScope.OFF)
-            || (atlasEnabled && atlasScope != initialConfig.atlasScope)
-            || (atlasEnabled && textureSeed == 0) || atlasShuffleSameSizeOnly != initialConfig.atlasShuffleSameSizeOnly)
+        if (domainChanged(atlasEnabled, atlasScope, initialConfig.atlasEnabled, initialConfig.atlasScope,
+            textureSeed, initialConfig.textureSeed, atlasShuffleSameSizeOnly != initialConfig.atlasShuffleSameSizeOnly))
             changed.add(RandomizerType.ATLAS);
-        if (textureSeed != initialConfig.textureSeed || textureEnabled != (initialConfig.textureScope != ShuffleScope.OFF)
-            || (textureEnabled && textureScope != initialConfig.textureScope) || (textureEnabled && textureSeed == 0))
+        if (domainChanged(textureEnabled, textureScope, initialConfig.textureEnabled, initialConfig.textureScope,
+            textureSeed, initialConfig.textureSeed, false))
             changed.add(RandomizerType.TEXTURES);
-        if (modelSeed != initialConfig.modelSeed || blockModelEnabled != (initialConfig.blockModelScope != ShuffleScope.OFF)
-            || (blockModelEnabled && blockModelScope != initialConfig.blockModelScope) || (blockModelEnabled && modelSeed == 0))
+        if (domainChanged(blockModelEnabled, blockModelScope, initialConfig.blockModelEnabled, initialConfig.blockModelScope,
+            modelSeed, initialConfig.modelSeed, false))
             changed.add(RandomizerType.BLOCK_MODELS);
-        if (modelSeed != initialConfig.modelSeed || itemModelEnabled != (initialConfig.itemModelScope != ShuffleScope.OFF)
-            || (itemModelEnabled && itemModelScope != initialConfig.itemModelScope) || (itemModelEnabled && modelSeed == 0))
+        if (domainChanged(itemModelEnabled, itemModelScope, initialConfig.itemModelEnabled, initialConfig.itemModelScope,
+            modelSeed, initialConfig.modelSeed, false))
             changed.add(RandomizerType.ITEM_MODELS);
-        if (translationSeed != initialConfig.translationSeed || translationEnabled != (initialConfig.translationScope != ShuffleScope.OFF)
-            || (translationEnabled && translationScope != initialConfig.translationScope) || (translationEnabled && translationSeed == 0))
+        if (domainChanged(translationEnabled, translationScope, initialConfig.translationEnabled, initialConfig.translationScope,
+            translationSeed, initialConfig.translationSeed, false))
             changed.add(RandomizerType.TRANSLATIONS);
         return changed;
+    }
+
+    private static boolean domainChanged(boolean enabled, Enum<?> scope, boolean initEnabled, Enum<?> initScope,
+        long seed, long initSeed, boolean flagChanged) {
+        return enabled != initEnabled || seed != initSeed || flagChanged
+            || (enabled && scope != initScope)
+            || (enabled && seed == 0);
     }
 
     private void applyChanges(Set<RandomizerType> changed) {
@@ -304,26 +316,24 @@ public class ConfigScreen extends Screen {
     }
 
     private boolean isDirty() {
-        return soundSeed != initialConfig.soundSeed || textureSeed != initialConfig.textureSeed
-            || modelSeed != initialConfig.modelSeed || translationSeed != initialConfig.translationSeed
-            || soundEnabled != (initialConfig.soundScope != ShuffleScope.OFF)
-            || (soundEnabled && soundScope != initialConfig.soundScope)
-            || atlasEnabled != (initialConfig.atlasScope != AtlasScope.OFF)
-            || (atlasEnabled && atlasScope != initialConfig.atlasScope)
-            || textureEnabled != (initialConfig.textureScope != ShuffleScope.OFF)
-            || (textureEnabled && textureScope != initialConfig.textureScope)
-            || blockModelEnabled != (initialConfig.blockModelScope != ShuffleScope.OFF)
-            || (blockModelEnabled && blockModelScope != initialConfig.blockModelScope)
-            || itemModelEnabled != (initialConfig.itemModelScope != ShuffleScope.OFF)
-            || (itemModelEnabled && itemModelScope != initialConfig.itemModelScope)
-            || translationEnabled != (initialConfig.translationScope != ShuffleScope.OFF)
-            || (translationEnabled && translationScope != initialConfig.translationScope)
-            || atlasShuffleSameSizeOnly != initialConfig.atlasShuffleSameSizeOnly
-            || soundShuffleAcrossTypes != initialConfig.soundShuffleAcrossTypes
-            || (soundEnabled && soundSeed == 0)
-            || ((atlasEnabled || textureEnabled) && textureSeed == 0)
-            || ((blockModelEnabled || itemModelEnabled) && modelSeed == 0)
-            || (translationEnabled && translationSeed == 0);
+        return domainDirty(soundEnabled, soundScope, initialConfig.soundEnabled, initialConfig.soundScope,
+            soundSeed, initialConfig.soundSeed, soundShuffleAcrossTypes != initialConfig.soundShuffleAcrossTypes)
+            || domainDirty(atlasEnabled, atlasScope, initialConfig.atlasEnabled, initialConfig.atlasScope,
+            textureSeed, initialConfig.textureSeed, atlasShuffleSameSizeOnly != initialConfig.atlasShuffleSameSizeOnly)
+            || domainDirty(textureEnabled, textureScope, initialConfig.textureEnabled, initialConfig.textureScope,
+            textureSeed, initialConfig.textureSeed, false)
+            || domainDirty(blockModelEnabled, blockModelScope, initialConfig.blockModelEnabled, initialConfig.blockModelScope,
+            modelSeed, initialConfig.modelSeed, false)
+            || domainDirty(itemModelEnabled, itemModelScope, initialConfig.itemModelEnabled, initialConfig.itemModelScope,
+            modelSeed, initialConfig.modelSeed, false)
+            || domainDirty(translationEnabled, translationScope, initialConfig.translationEnabled, initialConfig.translationScope,
+            translationSeed, initialConfig.translationSeed, false);
+    }
+
+    private static boolean domainDirty(boolean enabled, Enum<?> scope, boolean initEnabled, Enum<?> initScope,
+        long seed, long initSeed, boolean flagChanged) {
+        return enabled != initEnabled || scope != initScope || seed != initSeed || flagChanged
+            || (enabled && seed == 0);
     }
 
     private void updateInitialConfig() {
@@ -331,12 +341,18 @@ public class ConfigScreen extends Screen {
         initialConfig.textureSeed = textureSeed;
         initialConfig.modelSeed = modelSeed;
         initialConfig.translationSeed = translationSeed;
-        initialConfig.soundScope = soundEnabled ? soundScope : ShuffleScope.OFF;
-        initialConfig.atlasScope = atlasEnabled ? atlasScope : AtlasScope.OFF;
-        initialConfig.textureScope = textureEnabled ? textureScope : ShuffleScope.OFF;
-        initialConfig.blockModelScope = blockModelEnabled ? blockModelScope : ShuffleScope.OFF;
-        initialConfig.itemModelScope = itemModelEnabled ? itemModelScope : ShuffleScope.OFF;
-        initialConfig.translationScope = translationEnabled ? translationScope : ShuffleScope.OFF;
+        initialConfig.soundEnabled = soundEnabled;
+        initialConfig.soundScope = soundScope;
+        initialConfig.atlasEnabled = atlasEnabled;
+        initialConfig.atlasScope = atlasScope;
+        initialConfig.textureEnabled = textureEnabled;
+        initialConfig.textureScope = textureScope;
+        initialConfig.blockModelEnabled = blockModelEnabled;
+        initialConfig.blockModelScope = blockModelScope;
+        initialConfig.itemModelEnabled = itemModelEnabled;
+        initialConfig.itemModelScope = itemModelScope;
+        initialConfig.translationEnabled = translationEnabled;
+        initialConfig.translationScope = translationScope;
         initialConfig.atlasShuffleSameSizeOnly = atlasShuffleSameSizeOnly;
         initialConfig.soundShuffleAcrossTypes = soundShuffleAcrossTypes;
     }
@@ -393,10 +409,12 @@ public class ConfigScreen extends Screen {
             case "fesuoy_randomizer.config.scope.global" -> "Global";
             case "fesuoy_randomizer.config.scope.per_category" -> "Per Category";
             case "fesuoy_randomizer.config.scope.per_namespace" -> "Per Mod";
+            case "fesuoy_randomizer.config.scope.everything" -> "Everything";
             case "fesuoy_randomizer.config.atlas_scope.blocks" -> "Blocks";
             case "fesuoy_randomizer.config.atlas_scope.items" -> "Items";
             case "fesuoy_randomizer.config.atlas_scope.particles" -> "Particles";
             case "fesuoy_randomizer.config.atlas_scope.all" -> "All Atlases";
+            case "fesuoy_randomizer.config.atlas_scope.everything" -> "Everything";
             default -> key;
         };
     }

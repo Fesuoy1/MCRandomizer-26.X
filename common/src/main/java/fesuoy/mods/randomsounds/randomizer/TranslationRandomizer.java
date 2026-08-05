@@ -14,11 +14,11 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public final class TranslationRandomizer {
     private static Map<String, String> originalStorage = null;
+
+    private static final record FormatSpec(int index, boolean positional, char conversion) {}
 
     private TranslationRandomizer() {
     }
@@ -32,7 +32,7 @@ public final class TranslationRandomizer {
         Map<String, String> storage = new HashMap<>(((ClientLanguageAccessor) clientLanguage).getStorage());
         if (storage.size() < 2) return;
 
-        if (scope == ShuffleScope.OFF) {
+        if (!SeedManager.shouldRandomize(RandomizerType.TRANSLATIONS)) {
             return;
         }
 
@@ -48,7 +48,7 @@ public final class TranslationRandomizer {
 
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.TRANSLATIONS);
 
-        if (scope == ShuffleScope.OFF) {
+        if (!SeedManager.shouldRandomize(RandomizerType.TRANSLATIONS)) {
             if (originalStorage != null) {
                 injectLanguage(originalStorage, clientLanguage);
                 originalStorage = null;
@@ -82,141 +82,126 @@ public final class TranslationRandomizer {
         source.entrySet().stream()
             .sorted(Map.Entry.comparingByKey())
             .forEach(entry -> groups.computeIfAbsent(
-                groupKey(entry.getKey(), scope, entry.getValue()), ignored -> new ArrayList<>()).add(entry));
+                groupKey(entry.getKey(), scope), ignored -> new ArrayList<>()).add(entry));
 
         Map<String, String> result = new LinkedHashMap<>(source.size());
         for (var group : groups.entrySet()) {
-            shuffleGroup(group.getKey(), group.getValue(), result);
+            shuffleGroup(group.getValue(), result);
         }
         return result;
     }
 
-    private static void shuffleGroup(String groupKey, List<Map.Entry<String, String>> entries, Map<String, String> result) {
-        if (entries.size() < 2) {
+    private static void shuffleGroup(List<Map.Entry<String, String>> entries, Map<String, String> result) {
+        int n = entries.size();
+        if (n < 2) {
             for (var entry : entries) {
                 result.put(entry.getKey(), entry.getValue());
             }
             return;
         }
 
-        List<TranslationSegments> allSegments = new ArrayList<>();
-        for (var entry : entries) {
-            allSegments.add(parseTranslation(entry.getValue()));
-        }
-
-        shuffleTextSegments(allSegments);
-
-        for (int i = 0; i < entries.size(); i++) {
-            result.put(entries.get(i).getKey(), rebuildTranslation(allSegments.get(i)));
-        }
-    }
-
-    private static record TranslationSegments(List<String> formatSpecifiers, List<String> textSegments) {}
-
-    private static TranslationSegments parseTranslation(String value) {
-        List<String> formatSpecifiers = new ArrayList<>();
-        List<String> textSegments = new ArrayList<>();
-
-        Matcher m = FORMAT_SPECIFIER.matcher(value);
-        int lastEnd = 0;
-        while (m.find()) {
-            textSegments.add(value.substring(lastEnd, m.start()));
-            formatSpecifiers.add(value.substring(m.start(), m.end()));
-            lastEnd = m.end();
-        }
-        textSegments.add(value.substring(lastEnd));
-
-        return new TranslationSegments(formatSpecifiers, textSegments);
-    }
-
-    private static void shuffleTextSegments(List<TranslationSegments> allSegments) {
-        Map<String, List<Integer>> groupsByFormat = new LinkedHashMap<>();
-        for (int i = 0; i < allSegments.size(); i++) {
-            String key = allSegments.get(i).formatSpecifiers.toString();
-            groupsByFormat.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
+        int[] argCounts = new int[n];
+        Map<Integer, List<Integer>> buckets = new HashMap<>();
+        for (int i = 0; i < n; i++) {
+            argCounts[i] = requiredArgs(entries.get(i).getValue());
+            buckets.computeIfAbsent(argCounts[i], k -> new ArrayList<>()).add(i);
         }
 
         RandomSource random = SeedManager.getForked(
             Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "translation_shuffle"),
             RandomizerType.TRANSLATIONS);
 
-        for (var group : groupsByFormat.values()) {
-            if (group.size() < 2) continue;
-
-            int numSegments = allSegments.get(group.get(0)).textSegments.size();
-            List<List<String>> segmentPools = new ArrayList<>(numSegments);
-            for (int s = 0; s < numSegments; s++) {
-                segmentPools.add(new ArrayList<>());
+        for (var bucket : buckets.values()) {
+            int size = bucket.size();
+            if (size < 2) {
+                result.put(entries.get(bucket.get(0)).getKey(), entries.get(bucket.get(0)).getValue());
+                continue;
             }
 
-            for (int idx : group) {
-                var segs = allSegments.get(idx).textSegments;
-                for (int s = 0; s < numSegments && s < segs.size(); s++) {
-                    segmentPools.get(s).add(segs.get(s));
-                }
-            }
-
-            for (List<String> pool : segmentPools) {
-                if (pool.size() >= 2) {
-                    for (int i = pool.size() - 1; i > 0; i--) {
-                        int j = random.nextInt(i + 1);
-                        String tmp = pool.get(i);
-                        pool.set(i, pool.get(j));
-                        pool.set(j, tmp);
-                    }
-                }
-            }
-
-            for (int gi = 0; gi < group.size(); gi++) {
-                int idx = group.get(gi);
-                var newSegments = new ArrayList<String>(numSegments);
-                for (int s = 0; s < numSegments; s++) {
-                    newSegments.add(segmentPools.get(s).get(gi % segmentPools.get(s).size()));
-                }
-                allSegments.set(idx, new TranslationSegments(allSegments.get(idx).formatSpecifiers, newSegments));
+            List<String> bucketValues = new ArrayList<>(size);
+            for (int idx : bucket) bucketValues.add(entries.get(idx).getValue());
+            int offset = 1 + random.nextInt(size - 1);
+            for (int j = 0; j < size; j++) {
+                result.put(entries.get(bucket.get(j)).getKey(), bucketValues.get((j + offset) % size));
             }
         }
     }
 
-    private static String rebuildTranslation(TranslationSegments segments) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < segments.textSegments.size(); i++) {
-            sb.append(segments.textSegments.get(i));
-            if (i < segments.formatSpecifiers.size()) {
-                sb.append(segments.formatSpecifiers.get(i));
-            }
+    private static int requiredArgs(String value) {
+        List<FormatSpec> specs = parseTranslation(value);
+        int max = 0;
+        int seq = 0;
+        for (FormatSpec spec : specs) {
+            seq++;
+            int idx = spec.positional() ? spec.index() : seq;
+            if (idx > max) max = idx;
         }
-        return sb.toString();
+        return max;
     }
 
-    private static String groupKey(String key, ShuffleScope scope, String value) {
-        String scopePart;
+    private static List<FormatSpec> parseTranslation(String value) {
+        List<FormatSpec> specs = new ArrayList<>();
+
+        int i = 0;
+        while (i < value.length()) {
+            char c = value.charAt(i);
+            if (c == '%' && i + 1 < value.length()) {
+                char next = value.charAt(i + 1);
+                if (next == '%' || next == 'n') {
+                    i += 2;
+                    continue;
+                }
+                i++;
+
+                boolean positional = false;
+                int index = -1;
+
+                int numStart = i;
+                while (i < value.length() && Character.isDigit(value.charAt(i))) i++;
+                if (i > numStart && i < value.length() && value.charAt(i) == '$') {
+                    positional = true;
+                    index = Integer.parseInt(value.substring(numStart, i));
+                    i++;
+                }
+
+                while (i < value.length() && isFormatFlag(value.charAt(i))) i++;
+                while (i < value.length() && Character.isDigit(value.charAt(i))) i++;
+                if (i < value.length() && value.charAt(i) == '.') {
+                    i++;
+                    while (i < value.length() && Character.isDigit(value.charAt(i))) i++;
+                }
+
+                if (i < value.length()) {
+                    char conv = value.charAt(i);
+                    i++;
+                    specs.add(new FormatSpec(index, positional, conv));
+                }
+            } else {
+                i++;
+            }
+        }
+
+        return specs;
+    }
+
+    private static boolean isFormatFlag(char c) {
+        return c == '-' || c == '#' || c == '+' || c == ' ' || c == '0' || c == ',' || c == '(';
+    }
+
+    private static String groupKey(String key, ShuffleScope scope) {
         if (scope == ShuffleScope.PER_NAMESPACE) {
             int firstDot = key.indexOf('.');
-            scopePart = firstDot >= 0 ? key.substring(0, firstDot) : key;
+            return firstDot >= 0 ? key.substring(0, firstDot) : key;
         } else if (scope == ShuffleScope.PER_CATEGORY) {
             int firstDot = key.indexOf('.');
             if (firstDot >= 0) {
                 int secondDot = key.indexOf('.', firstDot + 1);
-                scopePart = secondDot >= 0 ? key.substring(firstDot + 1, secondDot) : key.substring(firstDot + 1);
+                return secondDot >= 0 ? key.substring(firstDot + 1, secondDot) : key.substring(firstDot + 1);
             } else {
-                scopePart = key;
+                return key;
             }
         } else {
-            scopePart = "global";
+            return "global";
         }
-        return scopePart + "_" + formatSignature(value);
-    }
-
-    private static final Pattern FORMAT_SPECIFIER = Pattern.compile("%(?:\\d+\\$)?[\\-#+ 0,(]*\\d*(?:\\.\\d*)?[bBhHsScCdDeEfFgGaAxtT%]");
-
-    static String formatSignature(String value) {
-        StringBuilder sb = new StringBuilder();
-        Matcher m = FORMAT_SPECIFIER.matcher(value);
-        while (m.find()) {
-            char c = value.charAt(m.end() - 1);
-            if (c != '%') sb.append(c);
-        }
-        return sb.toString();
     }
 }

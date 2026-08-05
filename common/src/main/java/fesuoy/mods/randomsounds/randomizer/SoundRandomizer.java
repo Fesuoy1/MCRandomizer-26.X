@@ -21,8 +21,9 @@ public class SoundRandomizer {
     private static Map<Identifier, List<Weighted<Sound>>> originalSounds = null;
 
     public static void shuffle(SoundManager soundManager) {
+        if (!SeedManager.shouldRandomize(RandomizerType.SOUNDS)) return;
+
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.SOUNDS);
-        if (scope == ShuffleScope.OFF) return;
 
         Map<Identifier, ?> registry = ((SoundManagerAccessor) soundManager).getRegistry();
         if (registry == null || registry.isEmpty()) return;
@@ -39,10 +40,6 @@ public class SoundRandomizer {
         }
     }
 
-    public static void resetBackup() {
-        originalSounds = null;
-    }
-
     public static void rehash(SoundManager soundManager) {
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.SOUNDS);
         Map<Identifier, ?> registry = ((SoundManagerAccessor) soundManager).getRegistry();
@@ -50,7 +47,7 @@ public class SoundRandomizer {
 
         restoreBackup(registry);
 
-        if (scope == ShuffleScope.OFF) {
+        if (!SeedManager.shouldRandomize(RandomizerType.SOUNDS)) {
             originalSounds = null;
             return;
         }

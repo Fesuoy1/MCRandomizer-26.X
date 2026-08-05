@@ -1,10 +1,14 @@
 package fesuoy.mods.randomsounds.randomizer;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import fesuoy.mods.randomsounds.config.ShuffleScope;
 import fesuoy.mods.randomsounds.mixin.TextureManagerAccessor;
 import fesuoy.mods.randomsounds.RandomSounds;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
+import fesuoy.mods.randomsounds.randomizer.TexturePoolHelper.PoolImage;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.ReloadableTexture;
 import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -21,6 +25,7 @@ import java.util.Map;
 
 public class TextureRandomizer {
     private static Map<Identifier, AbstractTexture> textureBackup = null;
+    private static List<DynamicTexture> trackedDynamicTextures = new ArrayList<>();
 
     public static void rebuild(TextureManager textureManager, ResourceManager resourceManager) {
         Map<Identifier, AbstractTexture> byPath = ((TextureManagerAccessor) textureManager).getByPath();
@@ -28,11 +33,8 @@ public class TextureRandomizer {
 
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.TEXTURES);
 
-        if (scope == ShuffleScope.OFF) {
-            if (textureBackup != null) {
-                byPath.putAll(textureBackup);
-                textureBackup = null;
-            }
+        if (!SeedManager.shouldRandomize(RandomizerType.TEXTURES)) {
+            restoreBackedUp(byPath);
             return;
         }
 
@@ -50,11 +52,11 @@ public class TextureRandomizer {
 
         textureBackup = new HashMap<>(byPath);
 
-        shuffleByPath(byPath, scope);
-    }
-
-    public static void resetBackup() {
-        textureBackup = null;
+        if (scope == ShuffleScope.EVERYTHING) {
+            applyEverythingShuffle(byPath);
+        } else {
+            shuffleByPath(byPath, scope);
+        }
     }
 
     public static void rehash(TextureManager textureManager) {
@@ -63,11 +65,8 @@ public class TextureRandomizer {
 
         ShuffleScope scope = SeedManager.getShuffleScope(RandomizerType.TEXTURES);
 
-        if (scope == ShuffleScope.OFF) {
-            if (textureBackup != null) {
-                byPath.putAll(textureBackup);
-                textureBackup = null;
-            }
+        if (!SeedManager.shouldRandomize(RandomizerType.TEXTURES)) {
+            restoreBackedUp(byPath);
             return;
         }
 
@@ -77,7 +76,67 @@ public class TextureRandomizer {
 
         textureBackup = new HashMap<>(byPath);
 
-        shuffleByPath(byPath, scope);
+        if (scope == ShuffleScope.EVERYTHING) {
+            applyEverythingShuffle(byPath);
+        } else {
+            shuffleByPath(byPath, scope);
+        }
+    }
+
+    private static void restoreBackedUp(Map<Identifier, AbstractTexture> byPath) {
+        if (textureBackup != null) {
+            byPath.putAll(textureBackup);
+            textureBackup = null;
+        }
+        closeTrackedTextures();
+    }
+
+    private static void closeTrackedTextures() {
+        for (DynamicTexture dt : trackedDynamicTextures) {
+            try { dt.close(); } catch (Exception ignored) {}
+        }
+        trackedDynamicTextures.clear();
+    }
+
+    private static void applyEverythingShuffle(Map<Identifier, AbstractTexture> byPath) {
+        List<PoolImage> pool = new ArrayList<>();
+        for (PoolImage pi : TexturePoolHelper.everythingPool()) {
+            if (!pi.animated()) pool.add(pi);
+        }
+        if (pool.isEmpty()) return;
+
+        closeTrackedTextures();
+
+        Identifier missingLocation = MissingTextureAtlasSprite.getLocation();
+        Map<Identifier, AbstractTexture> newByPath = new HashMap<>();
+
+        for (var entry : byPath.entrySet()) {
+            AbstractTexture tex = entry.getValue();
+            if (tex instanceof TextureAtlas) {
+                newByPath.put(entry.getKey(), tex);
+                continue;
+            }
+            if (entry.getKey().equals(missingLocation)) {
+                newByPath.put(entry.getKey(), tex);
+                continue;
+            }
+            if (!(tex instanceof ReloadableTexture)) {
+                newByPath.put(entry.getKey(), tex);
+                continue;
+            }
+
+            RandomSource random = SeedManager.getForked(
+                Identifier.fromNamespaceAndPath(RandomSounds.MOD_ID, "texture_everything_" + entry.getKey().toString().replace(':', '_').replace('/', '_')),
+                RandomizerType.TEXTURES);
+            PoolImage source = pool.get(random.nextInt(pool.size()));
+            NativeImage copy = TexturePoolHelper.deepCopy(source.image());
+            DynamicTexture dynTex = new DynamicTexture(() -> entry.getKey().toString(), copy);
+            trackedDynamicTextures.add(dynTex);
+            newByPath.put(entry.getKey(), dynTex);
+        }
+
+        byPath.clear();
+        byPath.putAll(newByPath);
     }
 
     private static void shuffleByPath(Map<Identifier, AbstractTexture> byPath, ShuffleScope scope) {

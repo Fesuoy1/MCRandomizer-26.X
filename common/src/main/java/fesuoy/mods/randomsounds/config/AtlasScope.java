@@ -5,5 +5,6 @@ public enum AtlasScope {
     BLOCKS,
     ITEMS,
     PARTICLES,
-    ALL
+    ALL,
+    EVERYTHING
 }

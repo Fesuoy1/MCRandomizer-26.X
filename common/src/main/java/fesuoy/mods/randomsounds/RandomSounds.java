@@ -48,9 +48,6 @@ public class RandomSounds {
         }
         if (blockModelChanged) {
             BlockModelRandomizer.rehash();
-            if (minecraft.levelExtractor != null) {
-                minecraft.levelExtractor.allChanged();
-            }
         }
         if (itemModelChanged) {
             ItemModelRandomizer.rehash();

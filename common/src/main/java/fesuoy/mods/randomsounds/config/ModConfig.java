@@ -1,6 +1,7 @@
 package fesuoy.mods.randomsounds.config;
 
 public class ModConfig {
+    public int configVersion = 1;
     public long soundSeed;
     public long textureSeed;
     public long modelSeed;
@@ -20,29 +21,6 @@ public class ModConfig {
     public boolean atlasShuffleSameSizeOnly = true;
     public boolean soundShuffleAcrossTypes = true;
 
-    public ModConfig copy() {
-        ModConfig c = new ModConfig();
-        c.soundSeed = this.soundSeed;
-        c.textureSeed = this.textureSeed;
-        c.modelSeed = this.modelSeed;
-        c.translationSeed = this.translationSeed;
-        c.soundEnabled = this.soundEnabled;
-        c.soundScope = this.soundScope;
-        c.atlasEnabled = this.atlasEnabled;
-        c.atlasScope = this.atlasScope;
-        c.textureEnabled = this.textureEnabled;
-        c.textureScope = this.textureScope;
-        c.blockModelEnabled = this.blockModelEnabled;
-        c.blockModelScope = this.blockModelScope;
-        c.itemModelEnabled = this.itemModelEnabled;
-        c.itemModelScope = this.itemModelScope;
-        c.translationEnabled = this.translationEnabled;
-        c.translationScope = this.translationScope;
-        c.atlasShuffleSameSizeOnly = this.atlasShuffleSameSizeOnly;
-        c.soundShuffleAcrossTypes = this.soundShuffleAcrossTypes;
-        return c;
-    }
-
     public void normalize() {
         if (soundScope == null) soundScope = ShuffleScope.OFF;
         if (atlasScope == null) atlasScope = AtlasScope.OFF;
@@ -50,5 +28,15 @@ public class ModConfig {
         if (blockModelScope == null) blockModelScope = ShuffleScope.OFF;
         if (itemModelScope == null) itemModelScope = ShuffleScope.OFF;
         if (translationScope == null) translationScope = ShuffleScope.OFF;
+
+        if (configVersion < 2) {
+            soundEnabled = soundEnabled || soundScope != ShuffleScope.OFF;
+            atlasEnabled = atlasEnabled || atlasScope != AtlasScope.OFF;
+            textureEnabled = textureEnabled || textureScope != ShuffleScope.OFF;
+            blockModelEnabled = blockModelEnabled || blockModelScope != ShuffleScope.OFF;
+            itemModelEnabled = itemModelEnabled || itemModelScope != ShuffleScope.OFF;
+            translationEnabled = translationEnabled || translationScope != ShuffleScope.OFF;
+            configVersion = 2;
+        }
     }
 }

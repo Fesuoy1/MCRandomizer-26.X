@@ -19,7 +19,11 @@ public class ConfigStore {
         resolvePath();
         if (Files.exists(configPath)) {
             try (Reader reader = Files.newBufferedReader(configPath)) {
-                return GSON.fromJson(reader, ModConfig.class);
+                ModConfig config = GSON.fromJson(reader, ModConfig.class);
+                if (config != null) {
+                    config.normalize();
+                    return config;
+                }
             } catch (IOException e) {
                 RandomSounds.LOGGER.error("ConfigStore.load: IO error, using defaults", e);
                 return new ModConfig();

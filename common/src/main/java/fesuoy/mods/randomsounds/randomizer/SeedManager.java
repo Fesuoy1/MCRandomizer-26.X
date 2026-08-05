@@ -27,12 +27,12 @@ public class SeedManager {
     public static void init(ModConfig cfg) {
         config = cfg;
         cfg.normalize();
-        boolean soundOn = cfg.soundScope != ShuffleScope.OFF;
-        boolean textureOn = cfg.textureScope != ShuffleScope.OFF;
-        boolean blockModelOn = cfg.blockModelScope != ShuffleScope.OFF;
-        boolean itemModelOn = cfg.itemModelScope != ShuffleScope.OFF;
-        boolean translationOn = cfg.translationScope != ShuffleScope.OFF;
-        boolean atlasOn = cfg.atlasScope != AtlasScope.OFF;
+        boolean soundOn = cfg.soundEnabled;
+        boolean textureOn = cfg.textureEnabled;
+        boolean blockModelOn = cfg.blockModelEnabled;
+        boolean itemModelOn = cfg.itemModelEnabled;
+        boolean translationOn = cfg.translationEnabled;
+        boolean atlasOn = cfg.atlasEnabled;
 
         effectiveSoundSeed = cfg.soundSeed == 0 && soundOn
             ? RandomSupport.generateUniqueSeed()
@@ -56,12 +56,12 @@ public class SeedManager {
     public static boolean shouldRandomize(RandomizerType type) {
         if (config == null) return false;
         return switch (type) {
-            case SOUNDS -> config.soundScope != ShuffleScope.OFF;
-            case ATLAS -> config.atlasScope != AtlasScope.OFF;
-            case TEXTURES -> config.textureScope != ShuffleScope.OFF;
-            case BLOCK_MODELS -> config.blockModelScope != ShuffleScope.OFF;
-            case ITEM_MODELS -> config.itemModelScope != ShuffleScope.OFF;
-            case TRANSLATIONS -> config.translationScope != ShuffleScope.OFF;
+            case SOUNDS -> config.soundEnabled;
+            case ATLAS -> config.atlasEnabled;
+            case TEXTURES -> config.textureEnabled;
+            case BLOCK_MODELS -> config.blockModelEnabled;
+            case ITEM_MODELS -> config.itemModelEnabled;
+            case TRANSLATIONS -> config.translationEnabled;
         };
     }
 
@@ -78,8 +78,8 @@ public class SeedManager {
     }
 
     public static boolean isAtlasInScope(Identifier atlasLocation) {
-        if (config == null || config.atlasScope == AtlasScope.OFF) return false;
-        if (config.atlasScope == AtlasScope.ALL) return true;
+        if (config == null || !config.atlasEnabled) return false;
+        if (config.atlasScope == AtlasScope.ALL || config.atlasScope == AtlasScope.EVERYTHING) return true;
         String path = atlasLocation.getPath();
         return switch (config.atlasScope) {
             case BLOCKS -> path.equals("textures/atlas/blocks.png");
@@ -87,6 +87,14 @@ public class SeedManager {
             case PARTICLES -> path.equals("textures/atlas/particles.png");
             default -> false;
         };
+    }
+
+    public static boolean isAtlasEverything() {
+        return config != null && config.atlasScope == AtlasScope.EVERYTHING;
+    }
+
+    public static boolean isTextureEverything() {
+        return config != null && config.textureScope == ShuffleScope.EVERYTHING;
     }
 
     public static boolean isAtlasShuffleSameSizeOnly() {
