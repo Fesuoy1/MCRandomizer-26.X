@@ -136,7 +136,7 @@ public class BlockModelRandomizer {
                     ElementSlot slot = sub.get(i);
                     CuboidModelElement el = slot.list().get(slot.index());
                     CuboidModelElement replacement = new CuboidModelElement(
-                        froms.get(perm[i]), tos.get(perm[i]), el.faces(), el.rotation(), el.shade(), el.lightEmission());
+                        froms.get(perm[i]), tos.get(perm[i]), el.faces(), el.rotation(), el.shadeDirectionOverride(), el.lightEmission());
                     slot.list().set(slot.index(), replacement);
                 }
             }

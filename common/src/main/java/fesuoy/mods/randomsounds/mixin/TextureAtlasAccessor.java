@@ -1,6 +1,6 @@
 package fesuoy.mods.randomsounds.mixin;
 
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -44,10 +44,10 @@ public interface TextureAtlasAccessor {
     void setAnimatedTexturesStates(List<?> animatedTexturesStates);
 
     @Accessor("spriteUbos")
-    com.mojang.blaze3d.buffers.GpuBuffer getSpriteUbos();
+    com.mojang.renderpearl.api.buffers.GpuBuffer getSpriteUbos();
 
     @Accessor("spriteUbos")
-    void setSpriteUbos(com.mojang.blaze3d.buffers.GpuBuffer spriteUbos);
+    void setSpriteUbos(com.mojang.renderpearl.api.buffers.GpuBuffer spriteUbos);
 
     @Accessor("mipLevelCount")
     int getMipLevelCount();

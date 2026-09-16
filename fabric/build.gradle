@@ -26,7 +26,7 @@ dependencies {
     compileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
 
     // if (gradle.startParameter.taskNames.any { it.endsWith("runClient") }) {
-    //     implementation "net.fabricmc.fabric-api:fabric-api:0.155.0+26.2"
+    //     implementation "net.fabricmc.fabric-api:fabric-api:0.160.6+26.3"
     //     implementation "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
     //     implementation "maven.modrinth:AANobbMI:2Yom1N68" // Sodium 0.9.1
     //     implementation "maven.modrinth:NNAgCjsB:iiF6U3Ne" // Entity Culling 1.10.5

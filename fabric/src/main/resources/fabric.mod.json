@@ -19,7 +19,7 @@
 		"modmenu": {
 			"links": {
 				"modmenu.modrinth": "https://modrinth.com/mod/fesuoy-randomizer",
-				"modmenu.github_releases": "https://github.com/Fesuoy1/MCRandomizer-26.2/releases"
+				"modmenu.github_releases": "https://github.com/Fesuoy1/MCRandomizer-26.X/releases"
 			},
 			"update_checker": true
 		}
@@ -30,7 +30,7 @@
     ],
     "depends": {
         "fabricloader": ">=0.19.0",
-        "minecraft": "~26.2",
+        "minecraft": "~26.3",
         "java": ">=25"
     },
     "recommends": {
