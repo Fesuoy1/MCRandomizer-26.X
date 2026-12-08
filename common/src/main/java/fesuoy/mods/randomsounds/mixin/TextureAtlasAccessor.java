@@ -3,6 +3,7 @@ package fesuoy.mods.randomsounds.mixin;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -51,6 +52,12 @@ public interface TextureAtlasAccessor {
 
     @Accessor("mipLevelCount")
     int getMipLevelCount();
+
+    @Accessor("texture")
+    TextureResources getTextureResources();
+
+    @Accessor("texture")
+    void setTextureResources(TextureResources texture);
 
     @Invoker("uploadInitialContents")
     void invokeUploadInitialContents();

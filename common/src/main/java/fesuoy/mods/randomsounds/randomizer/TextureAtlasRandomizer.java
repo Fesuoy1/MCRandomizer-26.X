@@ -7,20 +7,23 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import fesuoy.mods.randomsounds.RandomSounds;
-import fesuoy.mods.randomsounds.mixin.AbstractTextureAccessor;
 import fesuoy.mods.randomsounds.mixin.GameRendererAccessor;
 import fesuoy.mods.randomsounds.mixin.GuiRendererAccessor;
+import fesuoy.mods.randomsounds.mixin.MinecraftAccessor;
 import fesuoy.mods.randomsounds.mixin.SpriteContentsAccessor;
 import fesuoy.mods.randomsounds.mixin.TextureAtlasAccessor;
 import fesuoy.mods.randomsounds.mixin.TextureAtlasSpriteAccessor;
-import fesuoy.mods.randomsounds.mixin.TextureManagerAccessor;
 import fesuoy.mods.randomsounds.randomizer.SeedManager.RandomizerType;
 import fesuoy.mods.randomsounds.randomizer.TexturePoolHelper.PoolImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.GuiItemAtlas;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
@@ -324,22 +327,21 @@ public class TextureAtlasRandomizer {
         if (originalRegions.isEmpty()) return;
 
         var mc = Minecraft.getInstance();
-        var byPath = ((TextureManagerAccessor) mc.getTextureManager()).getByPath();
-        boolean itemsAtlasModified = false;
+        var atlasManager = ((MinecraftAccessor) mc).getAtlasManager();
+        if (atlasManager == null) return;
+        boolean[] itemsAtlasModified = {false};
 
-        for (var entry : byPath.entrySet()) {
-            if (!(entry.getValue() instanceof TextureAtlas atlas)) continue;
-
+        atlasManager.forEach((definitionId, atlas) -> {
             Identifier atlasLocation = ((TextureAtlasAccessor) atlas).getLocation();
-            if (atlasLocation == null) continue;
+            if (atlasLocation == null) return;
 
             var texturesByName = getTexturesByName(atlas);
-            if (texturesByName == null || texturesByName.size() < 2) continue;
+            if (texturesByName == null || texturesByName.size() < 2) return;
 
             var sprites = new ArrayList<>(texturesByName.values().stream()
                 .filter(s -> !s.contents().name().equals(MissingTextureAtlasSprite.getLocation()))
                 .toList());
-            if (sprites.size() < 2) continue;
+            if (sprites.size() < 2) return;
 
             if (SeedManager.shouldRandomize(RandomizerType.ATLAS) && SeedManager.isAtlasInScope(atlasLocation)) {
                 applyShuffle(atlas, atlasLocation, sprites);
@@ -348,11 +350,11 @@ public class TextureAtlasRandomizer {
             }
 
             if (atlasLocation.equals(TextureAtlas.LOCATION_ITEMS)) {
-                itemsAtlasModified = true;
+                itemsAtlasModified[0] = true;
             }
-        }
+        });
 
-        if (itemsAtlasModified) {
+        if (itemsAtlasModified[0]) {
             invalidateGuiItemAtlas(mc);
         }
     }
@@ -594,28 +596,28 @@ public class TextureAtlasRandomizer {
         }
 
         GpuTextureView newTextureView = device.createTextureView(newTexture);
+        GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        TextureResources newResources = new TextureResources(newTexture, newTextureView, sampler);
         GpuTextureView[] newMipViews = new GpuTextureView[maxMip + 1];
         for (int level = 0; level <= maxMip; level++) {
             newMipViews[level] = device.createTextureView(newTexture, level, 1);
         }
 
-        GpuTexture oldTexture = getTexture(atlas);
-        GpuTextureView oldTextureView = ((AbstractTextureAccessor) atlas).getTextureView();
-        GpuTextureView[] oldMipViews = ((TextureAtlasAccessor) atlas).getMipViews();
+        var atlasAcc = (TextureAtlasAccessor) atlas;
+        TextureResources oldResources = atlasAcc.getTextureResources();
+        GpuTextureView[] oldMipViews = atlasAcc.getMipViews();
 
         try {
-            ((AbstractTextureAccessor) atlas).setTexture(newTexture);
-            ((AbstractTextureAccessor) atlas).setTextureView(newTextureView);
-            ((TextureAtlasAccessor) atlas).setMipViews(newMipViews);
+            atlasAcc.setTextureResources(newResources);
+            atlasAcc.setMipViews(newMipViews);
+            Minecraft.getInstance().getTextureManager().registerProvider(atlasLocation, new ExternalTextureProvider(newResources));
 
-            if (oldTexture != null) oldTexture.close();
-            if (oldTextureView != null) oldTextureView.close();
+            if (oldResources != null) oldResources.close();
             if (oldMipViews != null) {
                 for (GpuTextureView v : oldMipViews) if (v != null) v.close();
             }
         } catch (Exception e) {
-            try { newTexture.close(); } catch (Exception ignored) {}
-            try { newTextureView.close(); } catch (Exception ignored) {}
+            try { newResources.close(); } catch (Exception ignored) {}
             for (GpuTextureView v : newMipViews) if (v != null) v.close();
             return;
         }
@@ -699,10 +701,6 @@ public class TextureAtlasRandomizer {
 
     private static void setByMipLevel(SpriteContents contents, NativeImage[] data) {
         ((SpriteContentsAccessor) contents).setByMipLevel(data);
-    }
-
-    private static GpuTexture getTexture(TextureAtlas atlas) {
-        return ((AbstractTextureAccessor) atlas).getTexture();
     }
 
     private static Map<Identifier, TextureAtlasSprite> getTexturesByName(TextureAtlas atlas) {

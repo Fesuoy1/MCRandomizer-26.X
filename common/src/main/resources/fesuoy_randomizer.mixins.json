@@ -19,7 +19,8 @@
         "TextureManagerReloadMixin",
         "SpriteContentsAccessor",
         "TextureAtlasSpriteAccessor",
-        "AbstractTextureAccessor",
+        "TextureManagerEntryAccessor",
+        "MinecraftAccessor",
         "GameRendererAccessor",
         "GuiRendererAccessor",
         "ModelBakeryConstructorMixin"

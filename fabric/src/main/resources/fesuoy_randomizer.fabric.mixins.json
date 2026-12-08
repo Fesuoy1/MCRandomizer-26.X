@@ -3,9 +3,7 @@
     "minVersion": "0.8",
     "package": "fesuoy.mods.randomsounds.fabric.mixin",
     "compatibilityLevel": "JAVA_25",
-    "client": [
-        "ClientPacketListenerMixin"
-    ],
+    "client": [],
     "injectors": {
         "defaultRequire": 1
     }
