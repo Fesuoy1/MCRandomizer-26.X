@@ -1,5 +1,5 @@
 plugins {
-    id "com.gradleup.shadow" version "9.4.3"
+    id "com.gradleup.shadow" version "9.6.1"
 }
 
 architectury {
@@ -31,6 +31,7 @@ processResources {
         minecraft_version      : rootProject.minecraft_version,
         minecraft_version_range: rootProject.minecraft_version_range,
         neo_version            : rootProject.neo_version,
+        neo_version_range      : rootProject.neo_version_range,
         mod_id                 : rootProject.mod_id,
         mod_name               : rootProject.mod_name,
         mod_version            : rootProject.mod_version,
